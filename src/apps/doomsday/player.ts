@@ -580,7 +580,7 @@ export function openPlayer(host: Host): void {
 			ctx.font = `800 ${headH < 18 ? 11 : 12}px "Roboto Condensed", sans-serif`;
 			const name = lane.name.toUpperCase();
 			const w = ctx.measureText(name).width;
-			ctx.fillStyle = "rgba(6,10,14,.82)";
+			ctx.fillStyle = "rgba(21,21,21,.85)";
 			ctx.fillRect(6, y - headH / 2 + 1, w + 12, headH - 2);
 			ctx.fillStyle = lane.color;
 			ctx.fillText(name, 12, y);
@@ -589,11 +589,11 @@ export function openPlayer(host: Host): void {
 		// Playhead
 		const px = X(P0, c);
 		const g = ctx.createLinearGradient(px - 30, 0, px, 0);
-		g.addColorStop(0, "rgba(124,243,193,0)");
-		g.addColorStop(1, "rgba(124,243,193,.14)");
+		g.addColorStop(0, "rgba(236,29,36,0)");
+		g.addColorStop(1, "rgba(236,29,36,.16)");
 		ctx.fillStyle = g;
 		ctx.fillRect(px - 30, RULER, 30, H - RULER);
-		ctx.fillStyle = "rgba(170,255,220,.9)";
+		ctx.fillStyle = "rgba(255,64,72,.95)";
 		ctx.fillRect(px - 1, RULER, 2, H - RULER);
 
 		// Heads: portraits riding the playhead

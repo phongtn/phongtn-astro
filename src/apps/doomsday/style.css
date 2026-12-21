@@ -113,5 +113,5 @@ aside{background:#151515;border-left:1px solid #393939}.bar{background:#202020f2
 .pl-speed button.on,.pl-spoil button.on{background:none;color:#fff;box-shadow:inset 0 -3px 0 var(--red)}
 .pl-more,.pl-fold{border-radius:0}.pl-ticker div{border-radius:0}
 .pl-brand b{color:#fff}.pl-year span{color:var(--m)}
-.tabs.zoom{background:#202020;border:1px solid #393939;padding:0 2px}.cap{font-family:var(--head);letter-spacing:.01em}
+.tabs.zoom{background:#202020;border:1px solid #393939;padding:0 2px}.cap{font-family:var(--head);text-transform:uppercase;letter-spacing:.03em}.cap small{text-transform:none}
 @media(max-width:830px){nav{background:#202020;border-top-color:#393939}}
