@@ -232,6 +232,8 @@ export interface Moment {
 	effect?: string;
 	tag?: string;
 	z?: number;
+	/** Space-separated people ids, for moments without a data.json event. */
+	cast?: string;
 }
 
 export const MOMENTS: Moment[] = [
@@ -297,7 +299,17 @@ export const MOMENTS: Moment[] = [
 		key: true,
 		text: "Franklin chào đời. Galactus đòi đổi sự sống của Trái Đất lấy cậu bé. Cả gia đình từ chối và hợp lực đẩy Galactus đi.",
 	},
-	{ id: "visitor", ref: "visitor", lane: "F", t: 1968, key: true },
+	{
+		id: "visitor",
+		ref: "visitor",
+		lane: "F",
+		t: 1968,
+		key: true,
+		title: "Doctor Doom xuất hiện",
+		text: "Lần đầu Doom có mặt trong MCU: cảnh giữa danh đề của Bước Đi Đầu Tiên (2025). Bốn năm sau khi Franklin chào đời, Sue thấy một người áo choàng xanh ngồi bên con mình, tay cầm chiếc mặt nạ kim loại. Đó là Victor von Doom của Earth-828, thiên tài khoa học ngang Reed.",
+		effect:
+			"Phim chưa cho biết ông muốn gì ở Franklin. Theo truyện tranh, sức mạnh của Doom đến từ khoa học, bộ giáp và phép thuật; Doomsday sẽ tiết lộ phiên bản điện ảnh.",
+	},
 	{ id: "df", ref: "df", lane: "X", t: 1973.3, key: true },
 	{ id: "xo", ref: "xo", lane: "X", t: 1979 },
 	{ id: "xa", ref: "xa", lane: "X", t: 1983 },
@@ -335,7 +347,16 @@ export const MOMENTS: Moment[] = [
 		date: "2012 · trong chuyến du hành từ 2023",
 	},
 	{ id: "shield", ref: "shield", lane: "A", t: 2023.85, key: true },
-	{ id: "wv", ref: "wv", lane: "A", t: 2023.98 },
+	{
+		id: "wv",
+		ref: "wv",
+		lane: "A",
+		t: 2023.98,
+		key: true,
+		text: "Ba tuần sau Hồi Kết, Wanda không chấp nhận cái chết của Vision. Cô vô thức bao thị trấn Westview trong một thực tại tự tạo, nơi Vision sống lại và hai con trai Billy, Tommy ra đời.",
+		effect:
+			"Khi giải phóng thị trấn, Wanda mất cả Vision lẫn hai con. Cô tìm đến Darkhold, mở đường cho cuộc săn America Chavez trong Đa Vũ Trụ Hỗn Loạn. Monica Rambeau có năng lực sau khi đi qua lớp vỏ thực tại.",
+	},
 	{ id: "l1", ref: "l1", lane: "T", t: 2024.15, key: true },
 	{ id: "fa", ref: "fa", lane: "A", t: 2024.3 },
 	{ id: "dw", ref: "dw", lane: "X", t: 2024.5, key: true },
@@ -353,6 +374,20 @@ export const MOMENTS: Moment[] = [
 	{ id: "preview", ref: "preview", lane: "D", u: 92, key: true },
 	{ id: "three", ref: "three", lane: "D", u: 93.8, key: true },
 	{ id: "truth", ref: "truth", lane: "D", u: 95.4, key: true },
+	{
+		id: "doompower",
+		lane: "D",
+		u: 96.2,
+		key: true,
+		z: 2,
+		film: "dd",
+		title: "Sức mạnh của Doom đến từ đâu",
+		cast: "doom variant reed steve",
+		date: "Hồi II · tiết lộ",
+		text: "Doom có ba nguồn sức mạnh: trí tuệ và bộ giáp của chính ông; pháo plasma ông cùng Reed chế tạo, mỗi người giữ một chìa khóa; và Trái tim Thế giới (World Heart) của cây thời gian, lấy được sau khi giết Loki.",
+		effect:
+			"Không còn Loki giữ cây thời gian, các nhánh sụp đổ và các Trái Đất lao vào nhau. Pháo plasma dùng để hủy Earth-10005; Trái tim Thế giới cùng vật hiến tế James giúp Doom hợp nhất hai Trái Đất còn lại thành Battleworld.",
+	},
 	{ id: "fall", ref: "fall", lane: "D", u: 97, key: true },
 	{ id: "end", ref: "end", lane: "D", u: 98.8, key: true },
 ];
@@ -378,6 +413,9 @@ export const LINKS: [string, string][] = [
 	["bn", "tb"],
 	["tb", "ship"],
 	["wv", "mm"],
+	["wv", "ma"],
+	["visitor", "doompower"],
+	["doompower", "fall"],
 	["nw", "mm"],
 	["mm", "portal"],
 	["xf", "df"],

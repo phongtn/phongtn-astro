@@ -18,11 +18,14 @@ import {
 	yearOf,
 } from "./chronicle";
 import { type Db, db, filmEn, filmVn, imgSrc } from "./db";
+import { PORTRAITS, eraCrop } from "./eras";
 
 export interface Host {
 	spoiler(): number;
 	setSpoiler(level: number): void;
 	open(key: string): void;
+	/** Rich hover card for a person at a given in-universe year. */
+	card?(id: string, when?: number): string;
 }
 
 interface Ev {
@@ -71,7 +74,7 @@ function events(): Ev[] {
 		let date = m.date ?? "";
 		let text = m.text ?? "";
 		let effect = m.effect ?? "";
-		let cast: string[] = [];
+		let cast: string[] = m.cast ? m.cast.split(" ") : [];
 		let z = m.z ?? 0;
 		if (base) {
 			film = m.film ?? base[0];
@@ -112,9 +115,9 @@ const esc = (s: string) =>
 	s.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll('"', "&quot;");
 
 /** Circular portrait using the crop data shared with the map. */
-export function faceHtml(id: string, d: number): string {
+export function faceHtml(id: string, d: number, when?: number): string {
 	const p = db.peopleById[id];
-	const c = db.crop[id];
+	const c = eraCrop(id, when);
 	const color = laneColor(p ? p[4] : "A");
 	let inside = esc(
 		(p ? p[1] : id)
@@ -198,11 +201,13 @@ export function openPlayer(host: Host): void {
 	// Portraits for the canvas.
 	const pics = new Map<string, HTMLImageElement>();
 	for (const l of LIVES) {
-		const c = db.crop[l.id];
-		if (!c || pics.has(c[0])) continue;
-		const im = new Image();
-		im.src = imgSrc(c[0]);
-		pics.set(c[0], im);
+		const crops = [db.crop[l.id], ...(PORTRAITS[l.id] ?? []).map(([, c]) => c)];
+		for (const c of crops) {
+			if (!c || pics.has(c[0])) continue;
+			const im = new Image();
+			im.src = imgSrc(c[0]);
+			pics.set(c[0], im);
+		}
 	}
 
 	let level = host.spoiler();
@@ -698,7 +703,7 @@ export function openPlayer(host: Host): void {
 	function head(l: Line, x: number, y: number, now: number) {
 		const d = Math.max(12, Math.min(26, rowH * 1.3));
 		const color = laneColor(l.life.lane);
-		const c = db.crop[l.life.id];
+		const c = eraCrop(l.life.id, yearOf(Math.min(P, l.end)));
 		const im = c ? pics.get(c[0]) : undefined;
 		ctx.save();
 		ctx.beginPath();
@@ -786,7 +791,7 @@ export function openPlayer(host: Host): void {
 				.slice(0, 7)
 				.map(
 					(id) =>
-						`<button type="button" data-p="person:${id}" title="${esc(db.peopleById[id]?.[1] ?? id)}">${faceHtml(id, 30)}</button>`,
+						`<button type="button" data-p="person:${id}" data-who="${id}" data-when="${Math.floor(yearOf(e.u))}" aria-label="${esc(db.peopleById[id]?.[1] ?? id)}">${faceHtml(id, 30, yearOf(e.u))}</button>`,
 				)
 				.join(
 					"",
@@ -976,10 +981,19 @@ export function openPlayer(host: Host): void {
 		const h = hit(ev.clientX - r.left, ev.clientY - r.top);
 		canvas.style.cursor = h ? "pointer" : "default";
 		tip.hidden = !h;
+		const rich = h?.kind === "person" && host.card ? host.card(h.id, yearOf(P)) : "";
+		tip.classList.toggle("rich", !!rich);
 		if (h) {
-			tip.textContent = h.kind === "event" ? h.label : `${h.label} · mở hồ sơ`;
-			tip.style.left = `${ev.clientX - r.left + 12}px`;
-			tip.style.top = `${ev.clientY - r.top + 12}px`;
+			if (rich) tip.innerHTML = rich;
+			else tip.textContent = h.kind === "event" ? h.label : `${h.label} · mở hồ sơ`;
+			const tw = tip.offsetWidth;
+			const th = tip.offsetHeight;
+			let tx = ev.clientX - r.left + 14;
+			let ty = ev.clientY - r.top + 14;
+			if (tx + tw > r.width - 8) tx = Math.max(8, ev.clientX - r.left - tw - 14);
+			if (ty + th > r.height - 8) ty = Math.max(8, r.height - th - 8);
+			tip.style.left = `${tx}px`;
+			tip.style.top = `${ty}px`;
 		}
 	});
 	canvas.addEventListener("click", (ev) => {

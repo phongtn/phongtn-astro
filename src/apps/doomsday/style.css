@@ -53,3 +53,27 @@ header:empty{display:none} #reader p{font-size:16px}
 .pl-fold{display:none}
 @media(max-width:1099px){.pl-card{max-height:none;height:104px;overflow:hidden;position:relative}.pl-card.open{height:auto;max-height:58vh;overflow:auto}.pl-fold{display:block;position:absolute;right:12px;top:10px;font:700 11px var(--head);letter-spacing:.08em;text-transform:uppercase;color:var(--m);background:#0b1820;border:1px solid #7cf3c140;border-radius:6px;padding:5px 8px}.pl-card:not(.open) .pl-cardtop{padding-right:84px}.pl-card:not(.open) .pl-poster{width:44px}.pl-card:not(.open) h2{font-size:19px}}
 @media(max-width:680px){.pl-card{max-height:none}.pl-ticker{bottom:8px;right:8px}.pl-ticker div{font-size:11px;padding:4px 8px}}
+/* Nhãn đầu tuyến trong Timeline */
+.lanehead{display:flex;align-items:center;gap:8px;white-space:nowrap;padding:4px 10px 4px 6px;border-radius:999px;background:color-mix(in srgb,var(--a) 9%,#04101acc);border:1px solid color-mix(in srgb,var(--a) 35%,transparent);backdrop-filter:blur(4px);z-index:2;text-align:left;width:auto}
+.lanehead svg{width:24px;height:24px;flex:none;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--a) 60%,transparent))}
+.lanehead span{display:flex;flex-direction:column;line-height:1.1}
+.lanehead b{font:700 13px var(--head);letter-spacing:.05em;text-transform:uppercase}
+.lanehead small{font:500 10px var(--body);letter-spacing:.1em;text-transform:uppercase;color:#a9bccb}
+.lanehead:hover{background:color-mix(in srgb,var(--a) 20%,#04101acc)}
+#world canvas.flow{z-index:0}
+/* Thẻ xem nhanh nhân vật */
+#hovercard{position:fixed;z-index:30;width:300px;max-width:calc(100vw - 24px);padding:14px;border-radius:14px;background:#06131cf2;border:1px solid color-mix(in srgb,var(--a) 45%,transparent);box-shadow:0 18px 50px #000a,0 0 30px color-mix(in srgb,var(--a) 18%,transparent);pointer-events:none;color:#dce8f1;font:400 13px/1.45 var(--body)}
+:is(#hovercard,.pl-tip.rich) .hc-top{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+:is(#hovercard,.pl-tip.rich) .avatar{flex:none}
+:is(#hovercard,.pl-tip.rich) h4{margin:2px 0 1px;font:700 18px/1.1 var(--head);text-transform:uppercase;letter-spacing:.03em;color:#fff}
+:is(#hovercard,.pl-tip.rich) .hc-top p{margin:0;color:#9fb3c2;font-size:12px}
+:is(#hovercard,.pl-tip.rich) .hc-tag{font:600 10px var(--head);letter-spacing:.1em;text-transform:uppercase;color:var(--a)}
+:is(#hovercard,.pl-tip.rich) .hc-row{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-top:1px solid #ffffff14;border-bottom:1px solid #ffffff14;font-size:12px}
+:is(#hovercard,.pl-tip.rich) .hc-row span{color:#8ea3b3}
+:is(#hovercard,.pl-tip.rich) .hc-row b{font-weight:600;text-align:right}
+:is(#hovercard,.pl-tip.rich) .hc-bio{margin:8px 0 6px}
+:is(#hovercard,.pl-tip.rich) .hc-power{margin:0 0 6px;color:#b9c9d6;font-size:12px}
+:is(#hovercard,.pl-tip.rich) .hc-power b{color:var(--a);font:600 10px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+:is(#hovercard,.pl-tip.rich) .hc-more{margin:0;color:#7f95a5;font-size:11px}
+@media(max-width:680px){.lanehead{padding:3px 8px 3px 4px}.lanehead svg{width:18px;height:18px}.lanehead b{font-size:11px}.lanehead small{font-size:8px}}
+.pl-tip.rich{white-space:normal;width:300px;max-width:calc(100% - 16px);padding:14px;border-radius:14px;background:#06131cf2;border-color:color-mix(in srgb,var(--a,#7cf3c1) 45%,transparent);box-shadow:0 18px 50px #000a;color:#dce8f1;font:400 13px/1.45 var(--body);z-index:3}
