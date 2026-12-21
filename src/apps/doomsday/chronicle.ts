@@ -112,7 +112,7 @@ export const LIVES: Life[] = [
 		died: {
 			at: 2016.3,
 			text: "Qua đời vì tuổi già (Peggy của Earth-616)",
-			how: "Peggy của Earth-616 qua đời vì tuổi già ở London. Steve dự tang lễ của bà giữa lúc Avengers chia rẽ vì Hiệp ước Sokovia.",
+			how: "Peggy của Earth-616 qua đời vì tuổi già ở London. Steve dự tang lễ của bà giữa lúc Avengers chia rẽ vì Hiệp định Sokovia.",
 			ev: "cw",
 		},
 		back: { at: "preview", text: "Peggy ở nhánh của Steve", z: 1 },
@@ -200,7 +200,18 @@ export const LIVES: Life[] = [
 		},
 	},
 
-	{ id: "p2", lane: "V", label: "Peter của Tobey Maguire", first: 2002 },
+	{
+		id: "p2",
+		lane: "V",
+		label: "Peter của Tobey Maguire",
+		first: 2002,
+		died: {
+			at: "opening",
+			text: "Chết khi thế giới của anh va vào Earth-10005",
+			how: "Khi thế giới của Peter sắp va vào Earth-10005, X-Men cử Wolverine và Deadpool gài bom phản vật chất để hủy thế giới kia. Peter gỡ được bom, nhưng Magneto gài lại. Thế giới của Peter bị phá hủy, Peter chết theo.",
+			z: 2,
+		},
+	},
 	{ id: "p3", lane: "V", label: "Peter của Andrew Garfield", first: 2012 },
 
 	{
@@ -222,13 +233,13 @@ export const LIVES: Life[] = [
 		born: 1932,
 		approx: true,
 		died: {
-			at: 2029,
-			text: "Bị X-24 giết",
-			how: "Ở trang trại nhà Munson, X-24 đâm chết Charles trong lúc ông tưởng đó là Logan.",
-			ev: "lg",
+			at: "sentry",
+			text: "Bị phù thủy của Doom giết",
+			how: "Charles vào tâm trí Bob để kìm Void, giúp Sentry đẩy Earth-828 ra xa. Người tự xưng là mẹ Bob hóa ra là Haazareth Heliodor, phù thủy của Doom, và giết Charles. Trong phim Logan (năm 2029 của Earth-10005), một Charles già cũng chết dưới tay X-24; Doomsday chưa giải thích mâu thuẫn này.",
+			z: 2,
 		},
 	},
-	{ id: "mag", lane: "X", label: "Erik Lehnsherr", born: 1930, approx: true, world: true },
+	{ id: "mag", lane: "X", label: "Erik Lehnsherr", born: 1930, approx: true, battleworld: true },
 	{
 		id: "raven",
 		lane: "X",
@@ -264,7 +275,7 @@ export const LIVES: Life[] = [
 		died: {
 			at: "fall",
 			text: "Bị Doom giết",
-			how: "Thiệt mạng khi Doom chiếm pháo plasma và hủy diệt Earth-10005.",
+			how: "Thiệt mạng khi Doom chĩa khẩu pháo của Earth-10005 xuống chính hành tinh ấy và hủy diệt nó.",
 			z: 2,
 		},
 	},
@@ -275,8 +286,8 @@ export const LIVES: Life[] = [
 		first: 1983,
 		died: {
 			at: "fall",
-			text: "Ở lại cầm chân Sentinel",
-			how: "Ở lại cầm chân Sentinel cho đồng đội rút lui, ngay trước khi Earth-10005 bị hủy diệt. Phim không cho thấy anh chết.",
+			text: "Mất cùng Earth-10005",
+			how: "Cyclops không nằm trong nhóm kịp thoát khi Doom chĩa khẩu pháo của Earth-10005 xuống chính hành tinh ấy. Phim không cho thấy rõ cái chết của anh.",
 			z: 2,
 			unsure: true,
 		},
@@ -289,7 +300,7 @@ export const LIVES: Life[] = [
 		died: {
 			at: "fall",
 			text: "Tử thương",
-			how: "Tử thương khi Doom chiếm pháo plasma và hủy diệt Earth-10005.",
+			how: "Thiệt mạng khi Doom chĩa khẩu pháo của Earth-10005 xuống chính hành tinh ấy và hủy diệt nó.",
 			z: 2,
 		},
 	},
@@ -462,10 +473,24 @@ export const MOMENTS: Moment[] = [
 	{ id: "ma", ref: "ma", lane: "V", t: 2026 },
 	{ id: "bn", ref: "bn", lane: "A", t: 2027 },
 	{ id: "tb", ref: "tb", lane: "A", t: 2027.3, key: true },
-	{ id: "nd", ref: "nd", lane: "A", t: 2027.65 },
+	{ id: "nd", ref: "nd", lane: "A", t: 2028.8 },
 	{ id: "ship", ref: "ship", lane: "A", t: 2028.5, key: true },
 	{ id: "lg", ref: "lg", lane: "X", t: 2029, key: true, date: "2029 · tương lai của Earth-10005" },
 	{ id: "dd", ref: "dd", lane: "D", u: 90, key: true, date: "Điểm hội tụ · ra rạp 18/12/2026" },
+	{
+		id: "opening",
+		lane: "D",
+		u: 91,
+		key: true,
+		z: 2,
+		film: "dd",
+		title: "Thế giới của Peter Parker bị hủy diệt",
+		cast: "p2 wolv2 dead cyclops mag",
+		date: "Mở đầu phim",
+		text: "Earth-10005 sắp va vào thế giới của Peter Parker do Tobey Maguire đóng. Đàm phán thất bại, Cyclops cử Wolverine và Deadpool gài bom phản vật chất. Peter gỡ được bom, nhưng Magneto gài lại.",
+		effect:
+			"Thế giới của Peter bị phá hủy và Peter chết. Earth-10005 sống sót, nhưng Wolverine và Deadpool tưởng như đã hy sinh cùng quả bom.",
+	},
 	{ id: "preview", ref: "preview", lane: "D", u: 92, key: true },
 	{ id: "three", ref: "three", lane: "D", u: 93.8, key: true },
 	{ id: "truth", ref: "truth", lane: "D", u: 95.4, key: true },
@@ -484,6 +509,20 @@ export const MOMENTS: Moment[] = [
 			"Không còn Loki giữ cây thời gian, các nhánh sụp đổ và các Trái Đất lao vào nhau. Pháo plasma dùng để hủy Earth-10005; Trái tim Thế giới cùng vật hiến tế James giúp Doom hợp nhất hai Trái Đất còn lại thành Battleworld.",
 	},
 	{ id: "fall", ref: "fall", lane: "D", u: 97, key: true },
+	{
+		id: "sentry",
+		lane: "D",
+		u: 98,
+		key: true,
+		z: 2,
+		film: "dd",
+		title: "Sentry gục ngã",
+		cast: "bob prof yelena gambit mag shang",
+		date: "Hồi III",
+		text: "Những người sống sót đẩy Earth-828 ra xa để làm chậm vụ va chạm. Magneto dồn tầng điện ly vào Thập Luân của Shang-Chi. Charles vào tâm trí Bob để kìm Void, giúp Sentry đẩy hành tinh lên.",
+		effect:
+			"Haazareth Heliodor, phù thủy của Doom giả làm mẹ Bob, giết Charles và làm Yelena bị thương trước khi bị Yelena hạ. Void thức tỉnh, Sentry tan biến, Earth-828 tiếp tục lao xuống.",
+	},
 	{ id: "end", ref: "end", lane: "D", u: 98.8, key: true },
 ];
 
@@ -620,7 +659,9 @@ export const LINKS: [string, string][] = [
 	["shield", "truth"],
 	["three", "truth"],
 	["truth", "fall"],
-	["fall", "end"],
+	["fall", "sentry"],
+	["sentry", "end"],
+	["dd", "opening"],
 ];
 
 /** Axis: in-universe year → unit (0‥100). Units past 88 are the convergence zone. */

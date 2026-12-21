@@ -307,12 +307,12 @@ export function openPlayer(host: Host): void {
 					} else if (life.lane === "V") {
 						end = convergence;
 						endKind = "fade";
-					} else if (life.lane === "X" && level === 2) {
+					} else if (life.lane === "X" && level === 2 && !life.battleworld) {
 						end = at("fall");
 						endKind = "unsure";
 						endText = "Earth-10005 bị hủy diệt";
 						how =
-							"Doom dùng pháo plasma hủy diệt Earth-10005. Phim không nói rõ số phận của từng người trên đó.";
+							"Doom chĩa khẩu pháo plasma của Earth-10005 xuống chính hành tinh ấy. Chỉ đội của Reed cùng Xavier, Gambit và Magneto kịp thoát; phim không nói rõ số phận của những người còn lại.";
 						evId = "fall";
 						worldEnd = true;
 					} else if (level < 2) {
