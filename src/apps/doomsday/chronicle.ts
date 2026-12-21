@@ -149,7 +149,7 @@ export const LIVES: Life[] = [
 		lane: "X",
 		label: "Logan",
 		born: 1832,
-		died: { at: 2029, text: "Hy sinh để cứu Laura · thế giới mất “người neo”" },
+		died: { at: 2029, text: "Hy sinh để cứu Laura · Earth-10005 bắt đầu suy tàn" },
 	},
 	{
 		id: "prof",

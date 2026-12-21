@@ -115,3 +115,12 @@ aside{background:#151515;border-left:1px solid #393939}.bar{background:#202020f2
 .pl-brand b{color:#fff}.pl-year span{color:var(--m)}
 .tabs.zoom{background:#202020;border:1px solid #393939;padding:0 2px}.cap{font-family:var(--head);text-transform:uppercase;letter-spacing:.03em}.cap small{text-transform:none}
 @media(max-width:830px){nav{background:#202020;border-top-color:#393939}}
+/* Trailer trong Tủ phim */
+.poster .trailer{margin-top:auto;height:34px;font-size:12px;background:var(--red);border:0;color:#fff;clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.poster .trailer:hover{background:#b8121a;color:#fff}.poster .trailer+.check{margin-top:0}
+#trailer{position:fixed;inset:0;z-index:40;background:#000c;display:grid;place-items:center;padding:clamp(10px,3vw,40px)}
+.tr-box{width:min(1100px,100%);background:#151515;border-top:3px solid var(--red)}
+.tr-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 10px 16px}
+.tr-head b{font:700 16px var(--head);text-transform:uppercase;letter-spacing:.04em}
+.tr-x{width:36px;height:36px;background:#202020;border:1px solid #393939;font-size:15px}
+.tr-frame{aspect-ratio:16/9;background:#000;max-height:calc(100dvh - 120px)}.tr-frame iframe{width:100%;height:100%;border:0;display:block}
