@@ -12,6 +12,8 @@ import {
 	type LaneId,
 	type Life,
 	MOMENTS,
+	SHIFTS,
+	type Shift,
 	type When,
 	ZONE,
 	unitOf,
@@ -53,11 +55,15 @@ interface Line {
 	endKind: "death" | "exit" | "unsure" | "fade" | "none";
 	worldEnd: boolean;
 	endText: string;
+	/** Longer cause for the hover card, and the moment it happens in. */
+	how: string;
+	evId: string;
 	back: number | null;
 	backText: string;
 }
 
 const DEATH = "#ff5d6c";
+const GOLD = "#ffd166";
 const DOOM = "#70f6ad";
 const SPEEDS = [0.5, 1, 2, 4];
 const RATE = 1.25; // axis units per second at 1×
@@ -175,7 +181,7 @@ export function openPlayer(host: Host): void {
 		<div class="pl-speed" role="group" aria-label="Tốc độ">${SPEEDS.map((s) => `<button type="button" data-p="speed:${s}">${s}×</button>`).join("")}</div>
 		<input type="range" class="pl-scrub" min="0" max="${END}" step="0.01" value="0" aria-label="Tua dòng thời gian">
 	</div>
-	<div class="pl-legend"><span><i class="lg-line"></i>Cuộc đời nhân vật</span><span><i class="lg-born"></i>Ra đời · xuất hiện</span><span><i class="lg-dead">✕</i>Qua đời</span><span><i class="lg-ev"></i>Sự kiện</span><span><i class="lg-link"></i>Nguyên nhân → hệ quả</span><span class="muted">Mỗi vũ trụ có lịch riêng, vị trí giữa các làn chỉ để minh họa.</span></div>`;
+	<div class="pl-legend"><span><i class="lg-line"></i>Cuộc đời nhân vật</span><span><i class="lg-born"></i>Ra đời · xuất hiện</span><span><i class="lg-dead">✕</i>Qua đời</span><span><i class="lg-shift"></i>Chuyển nhánh · hợp nhất</span><span><i class="lg-ev"></i>Sự kiện</span><span><i class="lg-link"></i>Nguyên nhân → hệ quả</span><span class="muted">Mỗi vũ trụ có lịch riêng, vị trí giữa các làn chỉ để minh họa.</span></div>`;
 	document.body.append(root);
 	document.body.style.overflow = "hidden";
 
@@ -237,16 +243,23 @@ export function openPlayer(host: Host): void {
 				let end = stop;
 				let endKind: Line["endKind"] = "none";
 				let endText = "";
+				let how = "";
+				let evId = "";
 				let worldEnd = false;
 				const d = life.died;
+				const x = life.exit;
 				if (d && (d.z ?? 0) <= level) {
 					end = at(d.at);
 					endKind = d.unsure ? "unsure" : "death";
 					endText = d.text;
-				} else if (life.exit) {
-					end = at(life.exit.at);
+					how = d.how ?? d.text;
+					evId = d.ev ?? (typeof d.at === "string" ? d.at : "");
+				} else if (x) {
+					end = at(x.at);
 					endKind = "exit";
-					endText = life.exit.text;
+					endText = x.text;
+					how = x.how ?? x.text;
+					evId = x.ev ?? (typeof x.at === "string" ? x.at : "");
 				} else if (life.lane === "V") {
 					end = convergence;
 					endKind = "fade";
@@ -254,6 +267,9 @@ export function openPlayer(host: Host): void {
 					end = at("fall");
 					endKind = "unsure";
 					endText = "Earth-10005 bị hủy diệt";
+					how =
+						"Doom dùng pháo plasma hủy diệt Earth-10005. Phim không nói rõ số phận của từng người trên đó.";
+					evId = "fall";
 					worldEnd = true;
 				} else if (level < 2) {
 					end = convergence;
@@ -267,6 +283,8 @@ export function openPlayer(host: Host): void {
 					end,
 					endKind,
 					endText,
+					how,
+					evId,
 					worldEnd,
 					back,
 					backText: life.back?.text ?? "",
@@ -350,10 +368,24 @@ export function openPlayer(host: Host): void {
 
 	// ---- drawing ----
 	const endBoxes: [number, number, number, number][] = [];
+	/** Hover targets drawn this frame: death crosses, their labels, gold shift markers. */
+	interface Mark {
+		x: number;
+		y: number;
+		w: number;
+		h: number;
+		color: string;
+		html: () => string;
+		ev: string;
+		who: string;
+	}
+	let marks: Mark[] = [];
+	const shiftEvs = new Set(SHIFTS.map((s) => s.ev));
 	function draw(now: number) {
 		const c = cam();
 		ctx.clearRect(0, 0, W, H);
 		endBoxes.length = 0;
+		marks = [];
 
 		// Ruler: years
 		ctx.font = '600 11px "Roboto Condensed", sans-serif';
@@ -434,6 +466,46 @@ export function openPlayer(host: Host): void {
 				const ex = X(l.end, c);
 				const ey = lineY(l, l.end);
 				if (ex > -60 && ex < W + 20) endMark(l, ex, ey);
+			}
+		}
+
+		// Timeline switches, new branches, merges
+		for (const sh of SHIFTS) {
+			const e = byId.get(sh.ev);
+			if (!e || e.z > level || !seen.has(e.id)) continue;
+			const u = at(sh.at);
+			if (u > P0) continue;
+			const x = X(u, c);
+			if (x < -120 || x > W + 40) continue;
+			const age = (now - (seen.get(e.id) as number)) / 1000;
+			if (sh.who === "all") {
+				const g = ctx.createLinearGradient(x - 10, 0, x + 10, 0);
+				g.addColorStop(0, "rgba(255,209,102,0)");
+				g.addColorStop(0.5, "rgba(255,209,102,.28)");
+				g.addColorStop(1, "rgba(255,209,102,0)");
+				ctx.fillStyle = g;
+				ctx.fillRect(x - 10, RULER, 20, H - RULER);
+				ctx.fillStyle = GOLD;
+				ctx.fillRect(x - 0.75, RULER, 1.5, H - RULER);
+				const y = RULER + 36;
+				shiftIcon(x, y, sh.kind, age, now);
+				const box = tagLabel(sh.label.toUpperCase(), x + 12, y);
+				marks.push(shiftMark(sh, e, x - 9, y - 9, 18 + (box ? box[2] + 4 : 0), 18));
+				continue;
+			}
+			let labelled = false;
+			for (const id of sh.who) {
+				const l = lines.find((n) => n.life.id === id);
+				if (!l || l.start > u + 0.01) continue;
+				const y = lineY(l, u);
+				shiftIcon(x, y, sh.kind, age, now);
+				let w = 18;
+				if (!labelled && rowH >= 9) {
+					const box = tagLabel(sh.label, x + 11, y);
+					labelled = true;
+					if (box) w += box[2];
+				}
+				marks.push(shiftMark(sh, e, x - 9, y - 9, w, 18));
 			}
 		}
 
@@ -539,6 +611,16 @@ export function openPlayer(host: Host): void {
 				ctx.globalAlpha = 1;
 			}
 			const s = e.key ? 6 : 4.5;
+			if (shiftEvs.has(e.id)) {
+				const pulse = reduce ? 0 : Math.sin(now / 260) * 1.2;
+				ctx.strokeStyle = GOLD;
+				ctx.globalAlpha = 0.85;
+				ctx.lineWidth = 1.6;
+				ctx.beginPath();
+				ctx.arc(x, y, s + 6 + pulse, 0, 7);
+				ctx.stroke();
+				ctx.globalAlpha = 1;
+			}
 			ctx.save();
 			ctx.translate(x, y);
 			ctx.rotate(Math.PI / 4);
@@ -616,25 +698,34 @@ export function openPlayer(host: Host): void {
 		if (x1 < -10 || x0 > W + 10) return;
 		const gaps = (l.life.gaps ?? []).map(([a, b]) => [unitOf(a), unitOf(b)] as const);
 		const step = Math.max(0.05, 6 / ppu);
-		ctx.lineWidth = Math.max(1.4, rowH * 0.16);
+		ctx.lineWidth = Math.max(1.2, rowH * 0.12);
 		ctx.strokeStyle = color;
 		let u = Math.max(from, c - 0.5);
 		const until = Math.min(to, c + W / ppu + 0.5);
+		// Faint, dashed lifelines so events and shifts stand out. Uncertain or
+		// interrupted stretches (frozen, missing, approximate) are fainter still.
+		let run: boolean | null = null;
 		while (u < until) {
 			const n = Math.min(until, u + step);
-			const dashed =
+			const faint =
 				(approx && u - from < 1.4) ||
 				gaps.some(([a, b]) => u >= a && u < b) ||
 				u >= (l.back ?? 1e9);
-			ctx.globalAlpha = dashed ? 0.35 : 0.75;
-			ctx.setLineDash(dashed ? [3, 4] : []);
-			ctx.beginPath();
-			ctx.moveTo(X(u, c), lineY(l, u));
+			if (faint !== run) {
+				if (run !== null) ctx.stroke();
+				run = faint;
+				ctx.globalAlpha = faint ? 0.22 : 0.45;
+				ctx.setLineDash(faint ? [2, 5] : [7, 5]);
+				ctx.lineDashOffset = u * ppu;
+				ctx.beginPath();
+				ctx.moveTo(X(u, c), lineY(l, u));
+			}
 			ctx.lineTo(X(n, c), lineY(l, n));
-			ctx.stroke();
 			u = n;
 		}
+		if (run !== null) ctx.stroke();
 		ctx.setLineDash([]);
+		ctx.lineDashOffset = 0;
 		ctx.globalAlpha = 1;
 		// erased-timeline death (Jean in the old X-Men history)
 		const er = l.life.erased;
@@ -644,7 +735,130 @@ export function openPlayer(host: Host): void {
 			ctx.globalAlpha = 0.45;
 			cross(x, y, 4, DEATH);
 			ctx.globalAlpha = 1;
+			marks.push({
+				x: x - 7,
+				y: y - 7,
+				w: 14,
+				h: 14,
+				color: DEATH,
+				ev: er.ev ?? "",
+				who: l.life.id,
+				html: () =>
+					endHtml(
+						l,
+						"Dòng thời gian đã bị xóa",
+						er.how ?? er.text,
+						er.ev ?? "",
+						yearOf(unitOf(er.at)),
+					),
+			});
 		}
+	}
+
+	/** Gold marker for a timeline switch (⇄), a new branch (fork) or a merge (join). */
+	function shiftIcon(x: number, y: number, kind: Shift["kind"], age: number, now: number) {
+		const r = 7;
+		if (age < 2 && !reduce) {
+			ctx.globalAlpha = 1 - age / 2;
+			ctx.strokeStyle = GOLD;
+			ctx.lineWidth = 2;
+			ctx.beginPath();
+			ctx.arc(x, y, r + age * 14, 0, 7);
+			ctx.stroke();
+			ctx.globalAlpha = 1;
+		}
+		const g = ctx.createRadialGradient(x, y, 0, x, y, r * 2.4);
+		g.addColorStop(0, `rgba(255,209,102,${0.32 + (reduce ? 0 : 0.08 * Math.sin(now / 300))})`);
+		g.addColorStop(1, "rgba(255,209,102,0)");
+		ctx.fillStyle = g;
+		ctx.fillRect(x - r * 2.4, y - r * 2.4, r * 4.8, r * 4.8);
+		ctx.fillStyle = "#151515";
+		ctx.strokeStyle = GOLD;
+		ctx.lineWidth = 2;
+		ctx.beginPath();
+		ctx.arc(x, y, r, 0, 7);
+		ctx.fill();
+		ctx.stroke();
+		ctx.lineWidth = 1.4;
+		ctx.beginPath();
+		if (kind === "switch") {
+			ctx.moveTo(x - 3.5, y - 1.8);
+			ctx.lineTo(x + 3.5, y - 1.8);
+			ctx.lineTo(x + 1.6, y - 3.6);
+			ctx.moveTo(x + 3.5, y + 1.8);
+			ctx.lineTo(x - 3.5, y + 1.8);
+			ctx.lineTo(x - 1.6, y + 3.6);
+		} else if (kind === "split") {
+			ctx.moveTo(x - 4, y);
+			ctx.lineTo(x - 0.5, y);
+			ctx.lineTo(x + 3.5, y - 3);
+			ctx.moveTo(x - 0.5, y);
+			ctx.lineTo(x + 3.5, y + 3);
+		} else {
+			ctx.moveTo(x - 4, y - 3);
+			ctx.lineTo(x + 0.5, y);
+			ctx.lineTo(x - 4, y + 3);
+			ctx.moveTo(x + 0.5, y);
+			ctx.lineTo(x + 4, y);
+		}
+		ctx.stroke();
+	}
+
+	/** Small gold caption on a dark pill; skipped when it would overlap another label. */
+	function tagLabel(text: string, x: number, y: number): [number, number, number, number] | null {
+		ctx.font = `700 ${Math.max(9, Math.min(11, rowH * 0.7))}px "Roboto Condensed", sans-serif`;
+		ctx.textAlign = "left";
+		ctx.textBaseline = "middle";
+		const w = ctx.measureText(text).width + 8;
+		const h = Math.max(12, Math.min(16, rowH * 0.9));
+		const box: [number, number, number, number] = [x, y - h / 2, w, h];
+		const hit = endBoxes.some(
+			([bx, by, bw, bh]) => x < bx + bw && bx < x + w && box[1] < by + bh && by < box[1] + h,
+		);
+		if (hit) return null;
+		endBoxes.push(box);
+		ctx.fillStyle = "rgba(21,21,21,.9)";
+		ctx.fillRect(box[0], box[1], w, h);
+		ctx.fillStyle = GOLD;
+		ctx.fillText(text, x + 4, y + 0.5);
+		return box;
+	}
+
+	const KIND: Record<Shift["kind"], string> = {
+		switch: "Chuyển dòng thời gian",
+		split: "Tách nhánh mới",
+		merge: "Hợp nhất dòng thời gian",
+	};
+
+	function shiftMark(sh: Shift, e: Ev, x: number, y: number, w: number, h: number): Mark {
+		return {
+			x,
+			y,
+			w,
+			h,
+			color: GOLD,
+			ev: e.id,
+			who: "",
+			html: () => {
+				const who =
+					sh.who === "all"
+						? ""
+						: `<div class="hc-faces">${sh.who.map((id) => faceHtml(id, 34, yearOf(e.u))).join("")}</div>`;
+				return `<div class="hc-top">${who}<div><span class="hc-tag">${KIND[sh.kind]}</span><h4>${esc(sh.label)}</h4></div></div><p class="hc-bio">${esc(sh.text)}</p>${evRows(e)}<p class="hc-more">Bấm để xem sự kiện</p>`;
+			},
+		};
+	}
+
+	function evRows(e: Ev | undefined): string {
+		if (!e) return "";
+		return `<div class="hc-row"><span>Sự kiện</span><b>${esc(e.title)}</b></div><div class="hc-row"><span>Phim</span><b>${esc(filmVn(e.film))}</b></div>`;
+	}
+
+	function endHtml(l: Line, tag: string, how: string, evId: string, when: number): string {
+		const e = byId.get(evId);
+		const lane = LANES.find((n) => n.id === l.life.lane)?.name ?? "";
+		const yr = when >= yearOf(ZONE) ? "" : ` · ${Math.floor(when)}`;
+		return `<div class="hc-top">${faceHtml(l.life.id, 46, when)}<div><span class="hc-tag">${tag}${yr}</span><h4>${esc(l.life.label)}</h4><p>${esc(lane)}</p></div></div><p class="hc-bio"><b class="hc-why">${l.endKind === "exit" ? "Lý do" : "Nguyên nhân"}</b> ${esc(how)}</p>${evRows(e)}<p class="hc-more">Bấm để xem ${e ? "sự kiện" : "hồ sơ"}</p>`;
 	}
 
 	function cross(x: number, y: number, r: number, color: string) {
@@ -659,15 +873,16 @@ export function openPlayer(host: Host): void {
 	}
 
 	/** Nhãn cạnh dấu kết thúc: bỏ qua nếu đè lên nhãn đã vẽ. */
-	function endLabel(text: string, x: number, y: number) {
+	function endLabel(text: string, x: number, y: number): number {
 		const w = ctx.measureText(text).width;
 		const h = Math.max(9, Math.min(11, rowH * 0.72)) + 1;
 		const hit = endBoxes.some(
 			([bx, by, bw, bh]) => x < bx + bw && bx < x + w && y - h / 2 < by + bh && by < y + h / 2,
 		);
-		if (hit) return;
+		if (hit) return 0;
 		endBoxes.push([x, y - h / 2, w, h]);
 		ctx.fillText(text, x, y);
+		return w;
 	}
 
 	function endMark(l: Line, x: number, y: number) {
@@ -677,12 +892,13 @@ export function openPlayer(host: Host): void {
 		ctx.textBaseline = "middle";
 		const yr = Math.floor(yearOf(l.end));
 		const when = l.end >= ZONE ? "" : ` ${yr}`;
+		let w = 0;
 		if (l.worldEnd) {
 			cross(x, y, r * 0.8, "#ffb3a0");
 		} else if (l.endKind === "death" || l.endKind === "unsure") {
 			cross(x, y, r, l.endKind === "unsure" ? "#ffb3a0" : DEATH);
 			ctx.fillStyle = l.endKind === "unsure" ? "#ffcbbd" : "#ff9aa4";
-			endLabel(`${l.life.label}${when}${l.endKind === "unsure" ? " ?" : ""}`, x + r + 4, y);
+			w = endLabel(`${l.life.label}${when}${l.endKind === "unsure" ? " ?" : ""}`, x + r + 4, y);
 		} else if (l.endKind === "exit") {
 			ctx.fillStyle = laneColor(l.life.lane);
 			ctx.beginPath();
@@ -691,8 +907,24 @@ export function openPlayer(host: Host): void {
 			ctx.lineTo(x, y + r);
 			ctx.fill();
 			ctx.fillStyle = "rgba(225,236,246,.8)";
-			endLabel(`${l.life.label} · ${l.endText}`, x + r * 1.4 + 4, y);
-		}
+			w = endLabel(`${l.life.label} · ${l.endText}`, x + r * 1.4 + 4, y);
+		} else return;
+		const tag =
+			l.endKind === "exit"
+				? "Rời dòng thời gian"
+				: l.endKind === "unsure"
+					? "Chưa rõ sống chết"
+					: "Qua đời";
+		marks.push({
+			x: x - r - 3,
+			y: y - r - 3,
+			w: r * 2 + 10 + w,
+			h: r * 2 + 6,
+			color: l.endKind === "exit" ? laneColor(l.life.lane) : DEATH,
+			ev: l.evId,
+			who: l.life.id,
+			html: () => endHtml(l, tag, l.how, l.evId, yearOf(l.end)),
+		});
 	}
 
 	function head(l: Line, x: number, y: number, now: number) {
@@ -762,8 +994,11 @@ export function openPlayer(host: Host): void {
 		shown = e;
 		const f = db.films[e.film];
 		const deaths = lines.filter(
-			(l) => (l.endKind === "death" || l.endKind === "unsure") && Math.abs(l.end - e.u) < 0.01,
+			(l) =>
+				(l.endKind === "death" || l.endKind === "unsure") &&
+				(l.evId === e.id || Math.abs(l.end - e.u) < 0.01),
 		);
+		const shifts = SHIFTS.filter((s) => s.ev === e.id);
 		const color = laneColor(e.lane);
 		const laneName =
 			e.lane === "D" ? "Ngày Tận Thế" : (LANES.find((l) => l.id === e.lane)?.name ?? "");
@@ -780,7 +1015,8 @@ export function openPlayer(host: Host): void {
 			</div>
 			<p>${esc(e.text)}</p>
 			${e.effect ? `<p class="pl-effect"><b>Hệ quả →</b> ${esc(e.effect)}</p>` : ""}
-			${deaths.length ? `<div class="pl-deaths">${deaths.map((l) => `<span>✕ ${esc(l.life.label)}${l.endKind === "unsure" ? " (chưa rõ)" : ""} · ${esc(l.endText)}</span>`).join("")}</div>` : ""}
+			${shifts.length ? `<div class="pl-shifts">${shifts.map((s) => `<span><b>${KIND[s.kind]}</b> · ${esc(s.text)}</span>`).join("")}</div>` : ""}
+			${deaths.length ? `<div class="pl-deaths">${deaths.map((l) => `<span>✕ <b>${esc(l.life.label)}</b>${l.endKind === "unsure" ? " (chưa rõ)" : ""} · ${esc(l.how)}</span>`).join("")}</div>` : ""}
 			<button type="button" class="pl-fold" data-p="fold">${card.classList.contains("open") ? "Thu gọn ▴" : "Xem thêm ▾"}</button>
 			<div class="pl-cast">${e.cast
 				.slice(0, 7)
@@ -844,6 +1080,7 @@ export function openPlayer(host: Host): void {
 		seen = new Map();
 		lifeSeen = new Set();
 		ticker.textContent = "";
+		tip.hidden = true;
 		const now = performance.now();
 		crossings(-1, P, now, true);
 		const lastEv = [...list].reverse().find((e) => e.u <= P);
@@ -856,7 +1093,8 @@ export function openPlayer(host: Host): void {
 		shown = null;
 		card.style.setProperty("--a", DOOM);
 		card.innerHTML = `<button type="button" class="pl-fold" data-p="fold">${card.classList.contains("open") ? "Thu gọn ▴" : "Xem thêm ▾"}</button><div class="pl-tags"><span>Hướng dẫn</span></div><h2>Hành trình hơn 1.000 năm</h2>
-		<p>Mỗi làn màu là một vũ trụ. Mỗi đường kẻ là cuộc đời một nhân vật: bắt đầu khi họ ra đời hoặc xuất hiện, kết thúc bằng dấu ✕ khi qua đời.</p>
+		<p>Mỗi làn màu là một vũ trụ. Mỗi đường kẻ là cuộc đời một nhân vật: bắt đầu khi họ ra đời hoặc xuất hiện, kết thúc bằng dấu ✕ khi qua đời. Rê chuột vào dấu ✕ để xem nguyên nhân.</p>
+		<p>Vòng tròn vàng đánh dấu lúc một nhân vật chuyển sang dòng thời gian khác, một nhánh mới tách ra, hoặc các thế giới hợp nhất.</p>
 		<p class="pl-effect"><b>Theo dõi mũi tên đứt nét</b> để thấy sự kiện nào dẫn tới sự kiện nào, cho tới lúc ba thế giới va chạm trong Avengers: Ngày Tận Thế.</p>
 		<p class="pl-date">Phím tắt: Space tạm dừng · ← → tua · Esc đóng</p>`;
 	}
@@ -963,12 +1201,17 @@ export function openPlayer(host: Host): void {
 	function hit(
 		ex: number,
 		ey: number,
-	): { kind: "event" | "person"; id: string; label: string } | null {
+	): { kind: "event" | "person" | "mark"; id: string; label: string; mark?: Mark } | null {
 		const c = cam();
 		for (const e of list) {
 			if (!seen.has(e.id)) continue;
 			if (Math.hypot(X(e.u, c) - ex, headY(e.lane) - ey) < 11)
 				return { kind: "event", id: e.id, label: e.title };
+		}
+		for (let i = marks.length - 1; i >= 0; i--) {
+			const m = marks[i] as Mark;
+			if (ex >= m.x && ex <= m.x + m.w && ey >= m.y && ey <= m.y + m.h)
+				return { kind: "mark", id: m.ev, label: "", mark: m };
 		}
 		for (const l of lines) {
 			if (l.start > P) continue;
@@ -978,13 +1221,19 @@ export function openPlayer(host: Host): void {
 		}
 		return null;
 	}
-	canvas.addEventListener("pointermove", (ev) => {
+	function showTip(ev: PointerEvent | MouseEvent) {
 		const r = canvas.getBoundingClientRect();
 		const h = hit(ev.clientX - r.left, ev.clientY - r.top);
 		canvas.style.cursor = h ? "pointer" : "default";
 		tip.hidden = !h;
-		const rich = h?.kind === "person" && host.card ? host.card(h.id, yearOf(P)) : "";
+		const rich = h?.mark
+			? h.mark.html()
+			: h?.kind === "person" && host.card
+				? host.card(h.id, yearOf(P))
+				: "";
 		tip.classList.toggle("rich", !!rich);
+		if (h?.mark) tip.style.setProperty("--a", h.mark.color);
+		else tip.style.removeProperty("--a");
 		if (h) {
 			if (rich) tip.innerHTML = rich;
 			else tip.textContent = h.kind === "event" ? h.label : `${h.label} · mở hồ sơ`;
@@ -997,13 +1246,21 @@ export function openPlayer(host: Host): void {
 			tip.style.left = `${tx}px`;
 			tip.style.top = `${ty}px`;
 		}
+		return h;
+	}
+	canvas.addEventListener("pointermove", showTip);
+	canvas.addEventListener("pointerleave", () => {
+		tip.hidden = true;
 	});
 	canvas.addEventListener("click", (ev) => {
-		const r = canvas.getBoundingClientRect();
-		const h = hit(ev.clientX - r.left, ev.clientY - r.top);
+		const h = showTip(ev);
 		if (!h) return;
 		setPlaying(false);
-		if (h.kind === "event") showCard(byId.get(h.id) as Ev);
+		if (h.kind === "mark") {
+			const e = byId.get(h.id);
+			if (e && e.z <= level) showCard(e);
+			else if (h.mark?.who) host.open(`person:${h.mark.who}`);
+		} else if (h.kind === "event") showCard(byId.get(h.id) as Ev);
 		else host.open(`person:${h.id}`);
 	});
 

@@ -32,15 +32,19 @@ export interface Life {
 	born?: number;
 	first?: When;
 	approx?: boolean;
-	/** Death, or a permanent exit from the lane (`exit`). */
-	died?: { at: When; text: string; z?: number; unsure?: boolean };
-	exit?: { at: When; text: string };
+	/**
+	 * Death, or a permanent exit from the lane (`exit`). `how` is the longer
+	 * cause shown on hover; `ev` names the moment (and so the film) it happens
+	 * in when `at` is a year.
+	 */
+	died?: { at: When; text: string; how?: string; ev?: string; z?: number; unsure?: boolean };
+	exit?: { at: When; text: string; how?: string; ev?: string };
 	/** Returns later (e.g. Steve in the Doomsday footage). */
 	back?: { at: When; text: string; z: number };
 	/** Periods drawn dashed (frozen, missing…). */
 	gaps?: [number, number, string][];
 	/** A death in a timeline that was later erased. */
-	erased?: { at: number; text: string };
+	erased?: { at: number; text: string; how?: string; ev?: string };
 	/** Line ends when its world is destroyed (spoiler level 2). */
 	world?: boolean;
 	/** Survives into Battleworld (spoiler level 2). */
@@ -53,7 +57,12 @@ export const LIVES: Life[] = [
 		lane: "T",
 		label: "Loki (biến thể 2012)",
 		first: "escape",
-		died: { at: "truth", text: "Bị Doom giết để lấy Trái tim Thế giới", z: 2 },
+		died: {
+			at: "truth",
+			text: "Bị Doom giết để lấy Trái tim Thế giới",
+			how: "Doom giết Loki để chiếm Trái tim Thế giới (World Heart) của cây thời gian. Không còn người giữ cây, các nhánh bắt đầu sụp đổ và các Trái Đất lao vào nhau.",
+			z: 2,
+		},
 	},
 
 	{
@@ -61,14 +70,24 @@ export const LIVES: Life[] = [
 		lane: "A",
 		label: "Thor",
 		born: 965,
-		died: { at: "end", text: "Bị Doom giết ở Latveria", z: 2 },
+		died: {
+			at: "end",
+			text: "Bị Doom giết ở Latveria",
+			how: "Ở Latveria, Thor chần chừ khi thấy gương mặt giống Tony Stark sau mặt nạ của Doom và bị Doom giết.",
+			z: 2,
+		},
 	},
 	{
 		id: "loki",
 		lane: "A",
 		label: "Loki",
 		born: 965,
-		died: { at: 2018.3, text: "Bị Thanos giết trước Cú búng tay" },
+		died: {
+			at: 2018.3,
+			text: "Bị Thanos giết trước Cú búng tay",
+			how: "Trên tàu tị nạn của Asgard, Loki giả vờ quy phục để đâm Thanos nhưng bị bóp cổ đến chết. Vì chết trước cú búng tay, anh không được hồi sinh khi cú búng tay được đảo ngược.",
+			ev: "iw",
+		},
 	},
 	{
 		id: "steve",
@@ -76,7 +95,12 @@ export const LIVES: Life[] = [
 		label: "Steve Rogers",
 		born: 1918.5,
 		gaps: [[1945.3, 2011.2, "Đóng băng 66 năm"]],
-		exit: { at: 2023.85, text: "Ở lại quá khứ cùng Peggy" },
+		exit: {
+			at: 2023.85,
+			text: "Ở lại quá khứ cùng Peggy",
+			how: "Sau khi trả các viên đá về đúng thời điểm, Steve không quay lại năm 2023 mà ở lại quá khứ sống bên Peggy. Anh trở về khi đã già và trao khiên cho Sam.",
+			ev: "shield",
+		},
 		back: { at: "preview", text: "Trở lại cùng Peggy", z: 1 },
 		battleworld: true,
 	},
@@ -85,7 +109,12 @@ export const LIVES: Life[] = [
 		lane: "A",
 		label: "Peggy Carter",
 		born: 1921.3,
-		died: { at: 2016.3, text: "Qua đời vì tuổi già (Peggy của Earth-616)" },
+		died: {
+			at: 2016.3,
+			text: "Qua đời vì tuổi già (Peggy của Earth-616)",
+			how: "Peggy của Earth-616 qua đời vì tuổi già ở London. Steve dự tang lễ của bà giữa lúc Avengers chia rẽ vì Hiệp ước Sokovia.",
+			ev: "cw",
+		},
 		back: { at: "preview", text: "Peggy ở nhánh của Steve", z: 1 },
 		battleworld: true,
 	},
@@ -95,7 +124,12 @@ export const LIVES: Life[] = [
 		lane: "A",
 		label: "Tony Stark",
 		born: 1970.4,
-		died: { at: 2023.45, text: "Hy sinh sau cú búng tay đánh bại Thanos" },
+		died: {
+			at: 2023.45,
+			text: "Hy sinh sau cú búng tay đánh bại Thanos",
+			how: "Tony đeo Găng Vô Cực tự chế và búng tay xóa sổ Thanos cùng đội quân của hắn. Sức mạnh của sáu viên đá khiến anh không qua khỏi.",
+			ev: "eg",
+		},
 	},
 	{ id: "bruce", lane: "A", label: "Bruce Banner", born: 1969.95, battleworld: true },
 	{
@@ -103,7 +137,12 @@ export const LIVES: Life[] = [
 		lane: "A",
 		label: "Natasha Romanoff",
 		born: 1984.9,
-		died: { at: 2023.45, text: "Hy sinh trên Vormir để lấy Viên đá Linh hồn" },
+		died: {
+			at: 2023.45,
+			text: "Hy sinh trên Vormir để lấy Viên đá Linh hồn",
+			how: "Trên hành tinh Vormir, Natasha buông tay rơi xuống vực để Clint lấy được Viên đá Linh hồn. Viên đá đòi một mạng người thân yêu để đổi lấy nó.",
+			ev: "eg",
+		},
 	},
 	{ id: "clint", lane: "A", label: "Clint Barton", born: 1971.0 },
 	{ id: "carol", lane: "A", label: "Carol Danvers", first: 1989, approx: true },
@@ -112,14 +151,24 @@ export const LIVES: Life[] = [
 		lane: "A",
 		label: "Wanda Maximoff",
 		born: 1989.1,
-		died: { at: "mm", text: "Sập núi Wundagore khi phá Darkhold", unsure: true },
+		died: {
+			at: "mm",
+			text: "Sập núi Wundagore khi phá Darkhold",
+			how: "Wanda phá hủy mọi bản sao cuốn Darkhold và bị ngọn núi Wundagore đổ sập lên người. Phim không cho thấy thi thể, nên chưa chắc cô đã chết.",
+			unsure: true,
+		},
 	},
 	{
 		id: "vision",
 		lane: "A",
 		label: "Vision",
 		born: 2015.3,
-		died: { at: 2018.3, text: "Thanos giật Viên đá Tâm trí" },
+		died: {
+			at: 2018.3,
+			text: "Thanos giật Viên đá Tâm trí",
+			how: "Ở Wakanda, Wanda phá Viên đá Tâm trí cùng Vision, nhưng Thanos dùng Viên đá Thời gian đảo ngược khoảnh khắc ấy rồi giật viên đá khỏi trán Vision.",
+			ev: "iw",
+		},
 	},
 	{ id: "sam", lane: "A", label: "Sam Wilson", born: 1978.7, battleworld: true },
 	{ id: "yelena", lane: "A", label: "Yelena Belova", first: 1995, approx: true, battleworld: true },
@@ -131,14 +180,24 @@ export const LIVES: Life[] = [
 		label: "Scott Lang",
 		first: 2015.2,
 		gaps: [[2018.4, 2023.3, "Kẹt trong Cõi Lượng tử"]],
-		died: { at: "fall", text: "Hy sinh để phá pháo plasma", z: 2 },
+		died: {
+			at: "fall",
+			text: "Hy sinh để phá pháo plasma",
+			how: "Scott thu nhỏ chui vào khẩu pháo plasma của Earth-828 để phá nó từ bên trong và không trở ra.",
+			z: 2,
+		},
 	},
 	{
 		id: "thanos",
 		lane: "A",
 		label: "Thanos",
 		first: 2012.35,
-		died: { at: 2018.6, text: "Bị Thor chém đầu (bản 2014 tan biến năm 2023)" },
+		died: {
+			at: 2018.6,
+			text: "Bị Thor chém đầu (bản 2014 tan biến năm 2023)",
+			how: "Sau cú búng tay, Thanos sống ẩn dật và tự phá hủy các viên đá. Thor chém đầu hắn ở mở đầu Hồi Kết. Thanos của năm 2014 sau đó theo Avengers tới năm 2023 và tan biến vì cú búng tay của Tony.",
+			ev: "eg",
+		},
 	},
 
 	{ id: "p2", lane: "V", label: "Peter của Tobey Maguire", first: 2002 },
@@ -149,7 +208,12 @@ export const LIVES: Life[] = [
 		lane: "X",
 		label: "Logan",
 		born: 1832,
-		died: { at: 2029, text: "Hy sinh để cứu Laura · Earth-10005 bắt đầu suy tàn" },
+		died: {
+			at: 2029,
+			text: "Hy sinh để cứu Laura · Earth-10005 bắt đầu suy tàn",
+			how: "X-24, bản sao của chính Logan, đâm anh trọng thương khi anh bảo vệ Laura và nhóm trẻ dị nhân. Logan là điểm tựa của thế giới mình, nên Earth-10005 bắt đầu lụi tàn sau cái chết của anh.",
+			ev: "lg",
+		},
 	},
 	{
 		id: "prof",
@@ -157,7 +221,12 @@ export const LIVES: Life[] = [
 		label: "Charles Xavier",
 		born: 1932,
 		approx: true,
-		died: { at: 2029, text: "Bị X-24 giết" },
+		died: {
+			at: 2029,
+			text: "Bị X-24 giết",
+			how: "Ở trang trại nhà Munson, X-24 đâm chết Charles trong lúc ông tưởng đó là Logan.",
+			ev: "lg",
+		},
 	},
 	{ id: "mag", lane: "X", label: "Erik Lehnsherr", born: 1930, approx: true, world: true },
 	{
@@ -166,7 +235,12 @@ export const LIVES: Life[] = [
 		label: "Mystique",
 		born: 1932,
 		approx: true,
-		died: { at: 1992, text: "Chết do năng lực mất kiểm soát của Jean" },
+		died: {
+			at: 1992,
+			text: "Chết do năng lực mất kiểm soát của Jean",
+			how: "Năng lực của Jean bùng phát mất kiểm soát, hất Raven vào thanh gỗ gãy.",
+			ev: "ph",
+		},
 	},
 	{
 		id: "jean",
@@ -174,7 +248,12 @@ export const LIVES: Life[] = [
 		label: "Jean Grey",
 		born: 1967,
 		approx: true,
-		erased: { at: 2006, text: "Dòng cũ: Logan buộc phải giết Jean" },
+		erased: {
+			at: 2006,
+			text: "Dòng cũ: Logan buộc phải giết Jean",
+			how: "Ở dòng lịch sử cũ, Jean bị Phượng Hoàng chi phối và Logan buộc phải giết cô. Chuyến về năm 1973 đã xóa dòng lịch sử này, nên Jean vẫn sống ở dòng mới.",
+			ev: "x3",
+		},
 		world: true,
 	},
 	{
@@ -182,21 +261,37 @@ export const LIVES: Life[] = [
 		lane: "X",
 		label: "Hank McCoy",
 		first: 1962,
-		died: { at: "fall", text: "Bị Doom giết", z: 2 },
+		died: {
+			at: "fall",
+			text: "Bị Doom giết",
+			how: "Thiệt mạng khi Doom chiếm pháo plasma và hủy diệt Earth-10005.",
+			z: 2,
+		},
 	},
 	{
 		id: "cyclops",
 		lane: "X",
 		label: "Scott Summers",
 		first: 1983,
-		died: { at: "fall", text: "Ở lại cầm chân Sentinel", z: 2, unsure: true },
+		died: {
+			at: "fall",
+			text: "Ở lại cầm chân Sentinel",
+			how: "Ở lại cầm chân Sentinel cho đồng đội rút lui, ngay trước khi Earth-10005 bị hủy diệt. Phim không cho thấy anh chết.",
+			z: 2,
+			unsure: true,
+		},
 	},
 	{
 		id: "night",
 		lane: "X",
 		label: "Nightcrawler",
 		first: 1983,
-		died: { at: "fall", text: "Tử thương", z: 2 },
+		died: {
+			at: "fall",
+			text: "Tử thương",
+			how: "Tử thương khi Doom chiếm pháo plasma và hủy diệt Earth-10005.",
+			z: 2,
+		},
 	},
 	{ id: "dead", lane: "X", label: "Wade Wilson", first: 2016, battleworld: true },
 	{ id: "laura", lane: "X", label: "Laura (X-23)", born: 2018, approx: true, world: true },
@@ -267,7 +362,7 @@ export const MOMENTS: Moment[] = [
 		date: "1943",
 		text: "Steve Rogers nhận huyết thanh siêu chiến binh. Red Skull của HYDRA chiếm được Tesseract, khối lập phương chứa Viên đá Không gian.",
 		effect:
-			"Tesseract sau đó rơi xuống đáy biển và được Howard Stark trục vớt. Khối đá này sẽ trở lại ở mọi bước ngoặt về sau.",
+			"Tesseract rơi xuống đáy biển và được Howard Stark vớt lên. Khối đá này còn xuất hiện ở nhiều bước ngoặt sau đó, từ Trận chiến New York tới cuộc bỏ trốn của Loki năm 2012.",
 	},
 	{
 		id: "ice",
@@ -308,7 +403,7 @@ export const MOMENTS: Moment[] = [
 		title: "Doctor Doom xuất hiện",
 		text: "Lần đầu Doom có mặt trong MCU: cảnh giữa danh đề của Bước Đi Đầu Tiên (2025). Bốn năm sau khi Franklin chào đời, Sue thấy một người áo choàng xanh ngồi bên con mình, tay cầm chiếc mặt nạ kim loại. Đó là Victor von Doom của Earth-828, thiên tài khoa học ngang Reed.",
 		effect:
-			"Phim chưa cho biết ông muốn gì ở Franklin. Theo truyện tranh, sức mạnh của Doom đến từ khoa học, bộ giáp và phép thuật; Doomsday sẽ tiết lộ phiên bản điện ảnh.",
+			"Phim chưa cho biết ông muốn gì ở Franklin. Doom sẽ là phản diện chính của Avengers: Ngày Tận Thế.",
 	},
 	{ id: "df", ref: "df", lane: "X", t: 1973.3, key: true },
 	{ id: "xo", ref: "xo", lane: "X", t: 1979 },
@@ -328,7 +423,7 @@ export const MOMENTS: Moment[] = [
 		title: "Người lính tỉnh giấc",
 		date: "2011",
 		text: "S.H.I.E.L.D. tìm thấy Steve trong băng. Anh tỉnh dậy ở New York, gần 70 năm sau buổi hẹn với Peggy.",
-		effect: "Nick Fury mời Steve vào sáng kiến Avengers.",
+		effect: "Nick Fury mời Steve gia nhập nhóm Avengers.",
 	},
 	{ id: "av", ref: "av", lane: "A", t: 2012.35, key: true },
 	{ id: "ws", ref: "ws", lane: "A", t: 2014.3 },
@@ -390,6 +485,96 @@ export const MOMENTS: Moment[] = [
 	},
 	{ id: "fall", ref: "fall", lane: "D", u: 97, key: true },
 	{ id: "end", ref: "end", lane: "D", u: 98.8, key: true },
+];
+
+/**
+ * Moments when a character changes timeline, a new branch splits off, or
+ * worlds merge. Drawn as gold markers on the lifelines (`who`), or across the
+ * whole stage when `who` is "all".
+ */
+export interface Shift {
+	who: string[] | "all";
+	at: When;
+	kind: "switch" | "split" | "merge";
+	label: string;
+	text: string;
+	/** Moment id: gates the marker by spoiler level and opens on click. */
+	ev: string;
+}
+
+export const SHIFTS: Shift[] = [
+	{
+		who: ["wolv"],
+		at: "df",
+		kind: "switch",
+		label: "Về năm 1973",
+		text: "Ý thức của Logan được gửi về năm 1973 để ngăn Raven giết Trask. Khi anh tỉnh lại, lịch sử dị nhân đã được viết lại và dòng thời gian cũ bị xóa.",
+		ev: "df",
+	},
+	{
+		who: ["variant"],
+		at: "escape",
+		kind: "split",
+		label: "Tách nhánh 2012",
+		text: "Loki năm 2012 cướp Tesseract và trốn thoát, tạo ra một nhánh thời gian mới. Từ đây, Loki này sống một cuộc đời khác hẳn Loki gốc.",
+		ev: "escape",
+	},
+	{
+		who: ["steve"],
+		at: 2023.85,
+		kind: "switch",
+		label: "Sang nhánh của Peggy",
+		text: "Steve ở lại quá khứ và sống bên Peggy, tạo ra một nhánh đời riêng. Anh trở về dòng chính khi đã già.",
+		ev: "shield",
+	},
+	{
+		who: ["dead"],
+		at: "dw",
+		kind: "switch",
+		label: "Tới TVA",
+		text: "Wade tới TVA rồi tìm một Logan ở thế giới khác đưa về, để cứu Earth-10005 khỏi bị xóa sổ.",
+		ev: "dw",
+	},
+	{
+		who: ["p2", "p3"],
+		at: "nw",
+		kind: "switch",
+		label: "Sang Earth-616",
+		text: "Phép thuật của Strange kéo hai Peter từ thế giới của họ sang Earth-616. Họ trở về khi Peter của MCU đóng vết nứt.",
+		ev: "nw",
+	},
+	{
+		who: ["variant"],
+		at: "l2",
+		kind: "merge",
+		label: "Giữ các nhánh",
+		text: "Loki ngồi lên ngai vàng Thời gian và dùng phép giữ mọi nhánh lại thành một cây thời gian, để chúng không sụp đổ.",
+		ev: "l2",
+	},
+	{
+		who: "all",
+		at: "dd",
+		kind: "merge",
+		label: "Ba Trái Đất hội tụ",
+		text: "Earth-616, Earth-828 và Earth-10005 tiến sát nhau. Mọi dòng đời được kéo về một điểm.",
+		ev: "dd",
+	},
+	{
+		who: ["steve", "peggy"],
+		at: "preview",
+		kind: "switch",
+		label: "Trở lại",
+		text: "Loki tìm tới Steve và Peggy ở nhánh đời riêng của họ và kéo họ trở lại câu chuyện chính.",
+		ev: "preview",
+	},
+	{
+		who: "all",
+		at: "end",
+		kind: "merge",
+		label: "Battleworld",
+		text: "Earth-616 và Earth-828 hợp nhất thành Battleworld do Doom cai trị.",
+		ev: "end",
+	},
 ];
 
 /** Cause → effect. Drawn once both ends are on screen. */

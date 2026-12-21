@@ -181,3 +181,12 @@ aside{background:#151515;border-left:1px solid #393939}.bar{background:#202020f2
 .vt-cast{display:flex;align-items:center;margin:6px 0 4px}
 .vt-cast .avatar{margin-left:-4px;background:#151515;padding:1px}.vt-cast .avatar:first-child{margin-left:0}
 .vt-cast em{font:700 11px var(--head);font-style:normal;color:#bdbdbd;margin-left:5px}
+/* Dòng thời gian: đường đời nét đứt, mốc chuyển nhánh màu vàng, thẻ khi rê chuột */
+.lg-line{height:0!important;background:none!important;border-top:2px dashed #58acff;opacity:.6}
+.lg-shift{width:11px;height:11px;border-radius:50%;border:2px solid #ffd166;background:#151515;box-shadow:0 0 8px #ffd16699}
+.pl-shifts{display:flex;flex-direction:column;gap:4px;font-size:13px;line-height:1.5;color:#f3e3b8;border-left:2px solid #ffd166;padding:6px 10px;background:#ffd16610}
+.pl-shifts b{color:#ffd166;font:700 11px var(--head);letter-spacing:.08em;text-transform:uppercase}
+.pl-deaths{line-height:1.5}.pl-deaths b{color:#ffd0d5}
+.pl-tip.rich .hc-faces{display:flex;flex:none}.pl-tip.rich .hc-faces .pl-face+.pl-face{margin-left:-8px}
+.pl-tip.rich .hc-why{color:var(--a);font:700 10px var(--head);letter-spacing:.1em;text-transform:uppercase;margin-right:4px}
+.pl-tip.rich .hc-row+.hc-row{border-top:0}
