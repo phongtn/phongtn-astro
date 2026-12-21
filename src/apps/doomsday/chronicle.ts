@@ -242,7 +242,7 @@ export const MOMENTS: Moment[] = [
 		lane: "A",
 		t: 965,
 		film: "th",
-		title: "Hai hoàng tử Asgard",
+		title: "Hoàng tử của Asgard",
 		date: "≈ năm 965",
 		text: "Thor ra đời ở Asgard. Odin mang đứa con của vua Người khổng lồ băng về nuôi và đặt tên là Loki.",
 		effect: "Hai người anh em sống hơn một nghìn năm trước khi Trái Đất biết tới họ.",
