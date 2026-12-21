@@ -28,6 +28,9 @@
 			"semicolons": "always"
 		}
 	},
+	"files": {
+		"ignore": ["src/apps/doomsday/app.ts"]
+	},
 	"vcs": {
 		"clientKind": "git",
 		"enabled": true,

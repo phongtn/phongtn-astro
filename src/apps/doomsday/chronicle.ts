@@ -1,0 +1,447 @@
+// Data for the cinematic "Start" timeline: universes as lanes, characters as
+// lifelines (birth → death), events as markers, and cause → effect links.
+// Years are in-universe (as the films and the MCU wiki date them). Each world
+// keeps its own calendar, so the shared axis is an illustration, not a claim
+// that events in different lanes happened at the same moment.
+
+export type LaneId = "T" | "A" | "V" | "X" | "F";
+
+export interface Lane {
+	id: LaneId;
+	name: string;
+	sub: string;
+	color: string;
+}
+
+export const LANES: Lane[] = [
+	{ id: "T", name: "TVA · Loki", sub: "Ngoài dòng thời gian", color: "#8df3bc" },
+	{ id: "A", name: "Earth-616", sub: "Avengers · MCU", color: "#58acff" },
+	{ id: "V", name: "Các thực tại khác", sub: "Earth-838 · thế giới Nhện", color: "#c195ff" },
+	{ id: "X", name: "Earth-10005", sub: "X-Men · Fox", color: "#ffb655" },
+	{ id: "F", name: "Earth-828", sub: "Fantastic Four", color: "#4de8f7" },
+];
+
+/** A point in time: an in-universe year, or an event id (its time is used). */
+export type When = number | string;
+
+export interface Life {
+	id: string; // person id in data.json (portrait + profile)
+	lane: LaneId;
+	label: string;
+	/** Birth year. When unknown, `first` is the first time the films show them. */
+	born?: number;
+	first?: When;
+	approx?: boolean;
+	/** Death, or a permanent exit from the lane (`exit`). */
+	died?: { at: When; text: string; z?: number; unsure?: boolean };
+	exit?: { at: When; text: string };
+	/** Returns later (e.g. Steve in the Doomsday footage). */
+	back?: { at: When; text: string; z: number };
+	/** Periods drawn dashed (frozen, missing…). */
+	gaps?: [number, number, string][];
+	/** A death in a timeline that was later erased. */
+	erased?: { at: number; text: string };
+	/** Line ends when its world is destroyed (spoiler level 2). */
+	world?: boolean;
+	/** Survives into Battleworld (spoiler level 2). */
+	battleworld?: boolean;
+}
+
+export const LIVES: Life[] = [
+	{
+		id: "variant",
+		lane: "T",
+		label: "Loki (biến thể 2012)",
+		first: "escape",
+		died: { at: "truth", text: "Bị Doom giết để lấy Trái tim Thế giới", z: 2 },
+	},
+
+	{
+		id: "thor",
+		lane: "A",
+		label: "Thor",
+		born: 965,
+		died: { at: "end", text: "Bị Doom giết ở Latveria", z: 2 },
+	},
+	{
+		id: "loki",
+		lane: "A",
+		label: "Loki",
+		born: 965,
+		died: { at: 2018.3, text: "Bị Thanos giết trước Cú búng tay" },
+	},
+	{
+		id: "steve",
+		lane: "A",
+		label: "Steve Rogers",
+		born: 1918.5,
+		gaps: [[1945.3, 2011.2, "Đóng băng 66 năm"]],
+		exit: { at: 2023.85, text: "Ở lại quá khứ cùng Peggy" },
+		back: { at: "preview", text: "Trở lại cùng Peggy", z: 1 },
+		battleworld: true,
+	},
+	{
+		id: "peggy",
+		lane: "A",
+		label: "Peggy Carter",
+		born: 1921.3,
+		died: { at: 2016.3, text: "Qua đời vì tuổi già (Peggy của Earth-616)" },
+		back: { at: "preview", text: "Peggy ở nhánh của Steve", z: 1 },
+		battleworld: true,
+	},
+	{ id: "bucky", lane: "A", label: "Bucky Barnes", born: 1917.2, battleworld: true },
+	{
+		id: "tony",
+		lane: "A",
+		label: "Tony Stark",
+		born: 1970.4,
+		died: { at: 2023.45, text: "Hy sinh sau cú búng tay đánh bại Thanos" },
+	},
+	{ id: "bruce", lane: "A", label: "Bruce Banner", born: 1969.95, battleworld: true },
+	{
+		id: "nat",
+		lane: "A",
+		label: "Natasha Romanoff",
+		born: 1984.9,
+		died: { at: 2023.45, text: "Hy sinh trên Vormir để lấy Viên đá Linh hồn" },
+	},
+	{ id: "clint", lane: "A", label: "Clint Barton", born: 1971.0 },
+	{ id: "carol", lane: "A", label: "Carol Danvers", first: 1989, approx: true },
+	{
+		id: "wanda",
+		lane: "A",
+		label: "Wanda Maximoff",
+		born: 1989.1,
+		died: { at: "mm", text: "Sập núi Wundagore khi phá Darkhold", unsure: true },
+	},
+	{
+		id: "vision",
+		lane: "A",
+		label: "Vision",
+		born: 2015.3,
+		died: { at: 2018.3, text: "Thanos giật Viên đá Tâm trí" },
+	},
+	{ id: "sam", lane: "A", label: "Sam Wilson", born: 1978.7, battleworld: true },
+	{ id: "yelena", lane: "A", label: "Yelena Belova", first: 1995, approx: true, battleworld: true },
+	{ id: "strange", lane: "A", label: "Stephen Strange", first: 2016.8 },
+	{ id: "peter", lane: "A", label: "Peter Parker", born: 2001.6 },
+	{
+		id: "scott",
+		lane: "A",
+		label: "Scott Lang",
+		first: 2015.2,
+		gaps: [[2018.4, 2023.3, "Kẹt trong Cõi Lượng tử"]],
+		died: { at: "fall", text: "Hy sinh để phá pháo plasma", z: 2 },
+	},
+	{
+		id: "thanos",
+		lane: "A",
+		label: "Thanos",
+		first: 2012.35,
+		died: { at: 2018.6, text: "Bị Thor chém đầu (bản 2014 tan biến năm 2023)" },
+	},
+
+	{ id: "p2", lane: "V", label: "Peter của Tobey Maguire", first: 2002 },
+	{ id: "p3", lane: "V", label: "Peter của Andrew Garfield", first: 2012 },
+
+	{
+		id: "wolv",
+		lane: "X",
+		label: "Logan",
+		born: 1832,
+		died: { at: 2029, text: "Hy sinh để cứu Laura · thế giới mất “người neo”" },
+	},
+	{
+		id: "prof",
+		lane: "X",
+		label: "Charles Xavier",
+		born: 1932,
+		approx: true,
+		died: { at: 2029, text: "Bị X-24 giết" },
+	},
+	{ id: "mag", lane: "X", label: "Erik Lehnsherr", born: 1930, approx: true, world: true },
+	{
+		id: "raven",
+		lane: "X",
+		label: "Mystique",
+		born: 1932,
+		approx: true,
+		died: { at: 1992, text: "Chết do năng lực mất kiểm soát của Jean" },
+	},
+	{
+		id: "jean",
+		lane: "X",
+		label: "Jean Grey",
+		born: 1967,
+		approx: true,
+		erased: { at: 2006, text: "Dòng cũ: Logan buộc phải giết Jean" },
+		world: true,
+	},
+	{
+		id: "beast",
+		lane: "X",
+		label: "Hank McCoy",
+		first: 1962,
+		died: { at: "fall", text: "Bị Doom giết", z: 2 },
+	},
+	{
+		id: "cyclops",
+		lane: "X",
+		label: "Scott Summers",
+		first: 1983,
+		died: { at: "fall", text: "Ở lại cầm chân Sentinel", z: 2, unsure: true },
+	},
+	{
+		id: "night",
+		lane: "X",
+		label: "Nightcrawler",
+		first: 1983,
+		died: { at: "fall", text: "Tử thương", z: 2 },
+	},
+	{ id: "dead", lane: "X", label: "Wade Wilson", first: 2016, battleworld: true },
+	{ id: "laura", lane: "X", label: "Laura (X-23)", born: 2018, approx: true, world: true },
+
+	{ id: "reed", lane: "F", label: "Reed Richards", first: 1960, approx: true, battleworld: true },
+	{ id: "sue", lane: "F", label: "Sue Storm", first: 1960, approx: true, battleworld: true },
+	{ id: "johnny", lane: "F", label: "Johnny Storm", first: 1960, approx: true, battleworld: true },
+	{ id: "ben", lane: "F", label: "Ben Grimm", first: 1960, approx: true, battleworld: true },
+	{
+		id: "franklin",
+		lane: "F",
+		label: "Franklin Richards",
+		born: 1964,
+		approx: true,
+		battleworld: true,
+	},
+	{ id: "doom", lane: "F", label: "Victor von Doom", first: "visitor", battleworld: true },
+];
+
+export interface Moment {
+	id: string;
+	/** Event id in data.json whose text and cast are reused; `film` overrides the poster. */
+	ref?: string;
+	lane: LaneId | "D";
+	/** In-universe year, or a position (axis unit) in the convergence zone via `u`. */
+	t?: number;
+	u?: number;
+	key?: boolean;
+	film?: string;
+	title?: string;
+	date?: string;
+	text?: string;
+	effect?: string;
+	tag?: string;
+	z?: number;
+}
+
+export const MOMENTS: Moment[] = [
+	{
+		id: "asgard",
+		lane: "A",
+		t: 965,
+		film: "th",
+		title: "Hai hoàng tử Asgard",
+		date: "≈ năm 965",
+		text: "Thor ra đời ở Asgard. Odin mang đứa con của vua Người khổng lồ băng về nuôi và đặt tên là Loki.",
+		effect: "Hai người anh em sống hơn một nghìn năm trước khi Trái Đất biết tới họ.",
+	},
+	{
+		id: "howlett",
+		lane: "X",
+		t: 1845,
+		film: "xo",
+		title: "Cậu bé James Howlett",
+		date: "1845",
+		text: "Năng lực đột biến của James bộc phát khi cha cậu bị giết. Cậu bỏ trốn cùng người anh Victor.",
+		effect: "Khả năng tự chữa lành giúp Logan sống qua nhiều cuộc chiến của thế kỷ 19 và 20.",
+	},
+	{
+		id: "ca",
+		ref: "ca",
+		lane: "A",
+		t: 1943.5,
+		key: true,
+		title: "Siêu chiến binh đầu tiên",
+		date: "1943",
+		text: "Steve Rogers nhận huyết thanh siêu chiến binh. Red Skull của HYDRA chiếm được Tesseract, khối lập phương chứa Viên đá Không gian.",
+		effect:
+			"Tesseract sau đó rơi xuống đáy biển và được Howard Stark trục vớt. Khối đá này sẽ trở lại ở mọi bước ngoặt về sau.",
+	},
+	{
+		id: "ice",
+		lane: "A",
+		t: 1945.3,
+		film: "ca",
+		title: "Lời hẹn khiêu vũ",
+		date: "1945",
+		text: "Để cứu thành phố, Steve lao chiếc máy bay xuống băng Bắc Cực ngay trước buổi hẹn khiêu vũ với Peggy.",
+		effect:
+			"Steve bỏ lỡ cả cuộc đời bên Peggy. Mong ước ấy sẽ quyết định lựa chọn của anh năm 2023.",
+	},
+	{ id: "xf", ref: "xf", lane: "X", t: 1962.8 },
+	{
+		id: "flight",
+		lane: "F",
+		t: 1960,
+		film: "fs",
+		title: "Chuyến bay vũ trụ",
+		date: "≈ 1960 · Earth-828",
+		text: "Bốn phi hành gia của Earth-828 bay qua một cơn bão vũ trụ và trở về với năng lực đặc biệt.",
+		effect: "Họ trở thành Fantastic Four, gia đình siêu anh hùng nổi tiếng nhất thế giới của mình.",
+	},
+	{
+		id: "fs",
+		ref: "fs",
+		lane: "F",
+		t: 1964,
+		key: true,
+		text: "Franklin chào đời. Galactus đòi đổi sự sống của Trái Đất lấy cậu bé. Cả gia đình từ chối và hợp lực đẩy Galactus đi.",
+	},
+	{ id: "visitor", ref: "visitor", lane: "F", t: 1968, key: true },
+	{ id: "df", ref: "df", lane: "X", t: 1973.3, key: true },
+	{ id: "xo", ref: "xo", lane: "X", t: 1979 },
+	{ id: "xa", ref: "xa", lane: "X", t: 1983 },
+	{ id: "ph", ref: "ph", lane: "X", t: 1992 },
+	{ id: "cm", ref: "cm", lane: "A", t: 1995.4 },
+	{ id: "x1", ref: "x1", lane: "X", t: 2000, tag: "Dòng thời gian cũ" },
+	{ id: "sm", ref: "sm", lane: "V", t: 2002 },
+	{ id: "x3", ref: "x3", lane: "X", t: 2006, tag: "Dòng thời gian cũ" },
+	{ id: "im", ref: "im", lane: "A", t: 2008.3 },
+	{ id: "th", ref: "th", lane: "A", t: 2010.5 },
+	{
+		id: "thaw",
+		lane: "A",
+		t: 2011.2,
+		film: "ca",
+		title: "Người lính tỉnh giấc",
+		date: "2011",
+		text: "S.H.I.E.L.D. tìm thấy Steve trong băng. Anh tỉnh dậy ở New York, gần 70 năm sau buổi hẹn với Peggy.",
+		effect: "Nick Fury mời Steve vào sáng kiến Avengers.",
+	},
+	{ id: "av", ref: "av", lane: "A", t: 2012.35, key: true },
+	{ id: "ws", ref: "ws", lane: "A", t: 2014.3 },
+	{ id: "au", ref: "au", lane: "A", t: 2015.3, key: true },
+	{ id: "dp", ref: "dp", lane: "X", t: 2016 },
+	{ id: "cw", ref: "cw", lane: "A", t: 2016.4, key: true },
+	{ id: "ds", ref: "ds", lane: "A", t: 2016.8 },
+	{ id: "iw", ref: "iw", lane: "A", t: 2018.3, key: true },
+	{ id: "eg", ref: "eg", lane: "A", t: 2023.45, key: true },
+	{
+		id: "escape",
+		ref: "escape",
+		lane: "T",
+		t: 2023.6,
+		key: true,
+		date: "2012 · trong chuyến du hành từ 2023",
+	},
+	{ id: "shield", ref: "shield", lane: "A", t: 2023.85, key: true },
+	{ id: "wv", ref: "wv", lane: "A", t: 2023.98 },
+	{ id: "l1", ref: "l1", lane: "T", t: 2024.15, key: true },
+	{ id: "fa", ref: "fa", lane: "A", t: 2024.3 },
+	{ id: "dw", ref: "dw", lane: "X", t: 2024.5, key: true },
+	{ id: "nw", ref: "nw", lane: "V", t: 2024.7, key: true },
+	{ id: "mm", ref: "mm", lane: "V", t: 2024.95, key: true },
+	{ id: "portal", ref: "portal", lane: "V", t: 2025.15 },
+	{ id: "l2", ref: "l2", lane: "T", t: 2025.4, key: true },
+	{ id: "ma", ref: "ma", lane: "V", t: 2026 },
+	{ id: "bn", ref: "bn", lane: "A", t: 2027 },
+	{ id: "tb", ref: "tb", lane: "A", t: 2027.3, key: true },
+	{ id: "nd", ref: "nd", lane: "A", t: 2027.65 },
+	{ id: "ship", ref: "ship", lane: "A", t: 2028.5, key: true },
+	{ id: "lg", ref: "lg", lane: "X", t: 2029, key: true, date: "2029 · tương lai của Earth-10005" },
+	{ id: "dd", ref: "dd", lane: "D", u: 90, key: true, date: "Điểm hội tụ · ra rạp 18/12/2026" },
+	{ id: "preview", ref: "preview", lane: "D", u: 92, key: true },
+	{ id: "three", ref: "three", lane: "D", u: 93.8, key: true },
+	{ id: "truth", ref: "truth", lane: "D", u: 95.4, key: true },
+	{ id: "fall", ref: "fall", lane: "D", u: 97, key: true },
+	{ id: "end", ref: "end", lane: "D", u: 98.8, key: true },
+];
+
+/** Cause → effect. Drawn once both ends are on screen. */
+export const LINKS: [string, string][] = [
+	["ca", "cm"],
+	["ca", "av"],
+	["cm", "av"],
+	["ice", "thaw"],
+	["thaw", "av"],
+	["av", "au"],
+	["au", "cw"],
+	["cw", "iw"],
+	["iw", "eg"],
+	["eg", "escape"],
+	["escape", "l1"],
+	["l1", "l2"],
+	["l1", "mm"],
+	["eg", "shield"],
+	["shield", "fa"],
+	["fa", "bn"],
+	["bn", "tb"],
+	["tb", "ship"],
+	["wv", "mm"],
+	["nw", "mm"],
+	["mm", "portal"],
+	["xf", "df"],
+	["df", "xa"],
+	["xa", "ph"],
+	["lg", "dw"],
+	["flight", "fs"],
+	["fs", "visitor"],
+	["visitor", "ship"],
+	["ship", "dd"],
+	["l2", "dd"],
+	["mm", "dd"],
+	["dw", "dd"],
+	["dd", "preview"],
+	["preview", "three"],
+	["l2", "truth"],
+	["shield", "truth"],
+	["three", "truth"],
+	["truth", "fall"],
+	["fall", "end"],
+];
+
+/** Axis: in-universe year → unit (0‥100). Units past 88 are the convergence zone. */
+const STOPS: [number, number][] = [
+	[960, 0],
+	[1830, 2.6],
+	[1915, 6.5],
+	[1950, 18],
+	[1990, 27.5],
+	[2008, 37],
+	[2022, 60],
+	[2029.5, 87.5],
+];
+export const ZONE = 88;
+export const END = 100;
+
+export function unitOf(year: number): number {
+	const first = STOPS[0] as [number, number];
+	if (year <= first[0]) return first[1];
+	for (let i = 1; i < STOPS.length; i++) {
+		const [y1, u1] = STOPS[i] as [number, number];
+		const [y0, u0] = STOPS[i - 1] as [number, number];
+		if (year <= y1) return u0 + ((year - y0) / (y1 - y0)) * (u1 - u0);
+	}
+	return (STOPS[STOPS.length - 1] as [number, number])[1];
+}
+
+export function yearOf(unit: number): number {
+	for (let i = 1; i < STOPS.length; i++) {
+		const [y1, u1] = STOPS[i] as [number, number];
+		const [y0, u0] = STOPS[i - 1] as [number, number];
+		if (unit <= u1) return y0 + ((unit - u0) / (u1 - u0)) * (y1 - y0);
+	}
+	return 2029.5;
+}
+
+export const ERAS: [number, string][] = [
+	[0, "Asgard cổ đại"],
+	[unitOf(1830), "Thế kỷ 19"],
+	[unitOf(1915), "Thế chiến"],
+	[unitOf(1950), "Thời Chiến tranh Lạnh"],
+	[unitOf(1990), "Trước kỷ nguyên anh hùng"],
+	[unitOf(2008), "Kỷ nguyên Avengers"],
+	[unitOf(2018.3), "Sau Cú búng tay"],
+	[unitOf(2023.4), "Đa vũ trụ mở ra"],
+	[ZONE, "Ngày Tận Thế"],
+];

@@ -1,0 +1,91 @@
+---
+// Standalone interactive guide to Avengers: Doomsday (Vietnamese). The app
+// (map, story, profiles, film list) lives in src/apps/doomsday/app.ts; the
+// "Bắt đầu" button opens the cinematic timeline in player.ts.
+import { db } from "@/apps/doomsday/db";
+import "@/apps/doomsday/style.css";
+
+const title = "Avengers: Ngày Tận Thế · Bản đồ đa vũ trụ";
+const description =
+	"Bản đồ tương tác và dòng thời gian từ Asgard tới Avengers: Ngày Tận Thế (Doomsday): ba vũ trụ Avengers, X-Men, Fantastic Four, Incursion, Doctor Doom và những phim cần xem.";
+const site = Astro.site ?? new URL("https://www.phongtn.com/");
+const image = new URL("/doomsday/img/doom.webp", site).href;
+const people = db.people;
+---
+
+<!doctype html>
+<html lang="vi">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+		<meta name="theme-color" content="#060a0e" />
+		<title>{title}</title>
+		<meta name="description" content={description} />
+		<link rel="canonical" href={new URL("/Doomsday/", site).href} />
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content={title} />
+		<meta property="og:description" content={description} />
+		<meta property="og:image" content={image} />
+		<meta name="twitter:card" content="summary_large_image" />
+		<link
+			rel="icon"
+			href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23060a0e'/%3E%3Ccircle cx='16' cy='16' r='9' fill='none' stroke='%2370f6ad' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%2370f6ad'/%3E%3C/svg%3E"
+		/>
+		<link rel="preconnect" href="https://fonts.googleapis.com" />
+		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+		<link
+			rel="stylesheet"
+			href="https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;500;600;700;800&family=Roboto:wght@400;500;700&display=swap"
+		/>
+	</head>
+	<body>
+		<div id="root">
+			<canvas id="bg"></canvas>
+			<header></header>
+			<main id="page">
+				<article id="reader" style="max-width:680px;margin:auto;padding:22px 18px 55px">
+					<h1>Đường tới Ngày Tận Thế</h1>
+					<p style="margin:15px 0 22px">
+						Bản đọc nhanh gồm 12 chương, có tiết lộ các phim trước Avengers: Ngày Tận Thế
+						(Doomsday). Bật JavaScript để dùng bản đồ và dòng thời gian tương tác.
+					</p>
+					{
+						db.story.map(([h, short, , q, body], i) => (
+							<section style="padding:18px 0;border-top:1px solid #213339">
+								<h3 style="color:#87e6c0;margin-bottom:8px">
+									{i + 1}. {h}
+								</h3>
+								<p>{short}</p>
+								<details style="margin-top:10px">
+									<summary>{q}</summary>
+									<p>{body}</p>
+								</details>
+							</section>
+						))
+					}
+					<h2>Hồ sơ nhân vật</h2>
+					{
+						people.map(([, name, real, actor, , , , bio, power]) => (
+							<details style="padding:10px 0;border-bottom:1px solid #203333">
+								<summary>{name}</summary>
+								<p>
+									{real} · {actor}
+									<br />
+									{bio}
+								</p>
+								<p>{power}</p>
+							</details>
+						))
+					}
+				</article>
+			</main>
+		</div>
+		<div id="veil" hidden>
+			<aside role="dialog" aria-modal="true" aria-label="Thông tin" tabindex="-1"></aside>
+		</div>
+		<div id="note" role="status" hidden></div>
+		<script>
+			import "@/apps/doomsday/app";
+		</script>
+	</body>
+</html>
