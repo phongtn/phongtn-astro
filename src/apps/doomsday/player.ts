@@ -61,7 +61,6 @@ const DEATH = "#ff5d6c";
 const DOOM = "#70f6ad";
 const SPEEDS = [0.5, 1, 2, 4];
 const RATE = 1.25; // axis units per second at 1×
-const LEVELS = ["Ẩn tiết lộ", "Xem trước", "Toàn bộ"];
 
 function events(): Ev[] {
 	const ev = new Map(db.ev.map((r) => [r[0], r]));
@@ -175,7 +174,6 @@ export function openPlayer(host: Host): void {
 		<button type="button" data-p="play" class="pl-play" aria-label="Tạm dừng">❚❚</button>
 		<div class="pl-speed" role="group" aria-label="Tốc độ">${SPEEDS.map((s) => `<button type="button" data-p="speed:${s}">${s}×</button>`).join("")}</div>
 		<input type="range" class="pl-scrub" min="0" max="${END}" step="0.01" value="0" aria-label="Tua dòng thời gian">
-		<div class="pl-spoil" role="group" aria-label="Mức tiết lộ Doomsday">${LEVELS.map((l, i) => `<button type="button" data-p="spoil:${i}">${l}</button>`).join("")}</div>
 	</div>
 	<div class="pl-legend"><span><i class="lg-line"></i>Cuộc đời nhân vật</span><span><i class="lg-born"></i>Ra đời · xuất hiện</span><span><i class="lg-dead">✕</i>Qua đời</span><span><i class="lg-ev"></i>Sự kiện</span><span><i class="lg-link"></i>Nguyên nhân → hệ quả</span><span class="muted">Mỗi vũ trụ có lịch riêng, vị trí giữa các làn chỉ để minh họa.</span></div>`;
 	document.body.append(root);
@@ -275,9 +273,6 @@ export function openPlayer(host: Host): void {
 				};
 			}),
 		);
-		for (const b of root.querySelectorAll<HTMLButtonElement>("[data-p^=spoil]")) {
-			b.classList.toggle("on", b.dataset.p === `spoil:${level}`);
-		}
 		jump(Math.min(P, stop));
 	}
 
@@ -898,7 +893,7 @@ export function openPlayer(host: Host): void {
 		setPlaying(false);
 		const more =
 			level < 2
-				? `<button type="button" class="pl-cta" data-p="spoil:2">Xem tiếp phần kết (có tiết lộ) →</button>`
+				? `<button type="button" class="pl-cta" data-p="spoil:2"><span class="qmark">?</span>Xem tiếp sau Doomsday (có tiết lộ)</button>`
 				: "";
 		card.classList.add("open");
 		const fold = card.querySelector(".pl-fold");
@@ -941,6 +936,13 @@ export function openPlayer(host: Host): void {
 			}
 		}
 		if (k === "spoil") {
+			if (
+				Number(v) > level &&
+				!confirm(
+					"Cảnh báo tiết lộ nội dung: phần tiếp theo kể động cơ của Doom, các bước ngoặt và kết phim Avengers: Doomsday. Bạn vẫn muốn xem?",
+				)
+			)
+				return;
 			const was = P;
 			level = Number(v);
 			host.setSpoiler(level);

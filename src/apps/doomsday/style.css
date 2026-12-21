@@ -151,3 +151,15 @@ aside{background:#151515;border-left:1px solid #393939}.bar{background:#202020f2
 .vt-txt b{font:700 15px/1.2 var(--head);text-transform:uppercase;letter-spacing:.02em}
 .vt-txt span{font-size:12.5px;line-height:1.35;color:#b5b5b5}
 .vt-dd{min-height:104px;background:linear-gradient(90deg,#70f6ad14,transparent 70%)}.vt-dd .vt-txt b{font-size:21px;color:#adfcd6}
+/* Nút "?" sau Doomsday và cảnh báo tiết lộ */
+.qmark{display:inline-grid;place-items:center;flex:none;width:24px;height:24px;border-radius:50%;border:2px dashed #70f6ad;color:#70f6ad;font:800 14px/1 var(--head);margin-right:8px}
+.qmark.big{width:44px;height:44px;font-size:24px;border-style:solid;border-color:var(--red);color:var(--m);margin:0}
+.btn.reveal{border-color:#70f6ad66;color:#adfcd6;align-self:flex-start}.btn.reveal:hover{border-color:#70f6ad}
+.warnbox{display:flex;align-items:center;gap:14px}
+.asknode .qmark{width:52px;height:52px;font-size:26px;margin:0;background:#0b1712;box-shadow:0 0 18px #70f6ad44;transition:transform .18s}
+.asknode:hover .qmark{transform:scale(1.08);background:#123222}
+.asknode:before{content:"";position:absolute;right:100%;top:50%;width:var(--gap,80px);border-top:2px dashed #70f6ad77}
+.asknode .cap{color:#adfcd6}
+.vt-ask{grid-template-columns:62px auto minmax(0,1fr) 16px}.vt-ask .qmark{width:46px;height:46px;font-size:22px;margin:0}
+.vt-ask .vt-rail:before{content:"";position:absolute;left:50%;top:0;height:50%;border-left:2px dashed #70f6ad99}
+.pl-cta .qmark{width:20px;height:20px;font-size:12px;border-color:#fff;color:#fff;margin-right:6px}
