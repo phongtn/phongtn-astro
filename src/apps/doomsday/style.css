@@ -172,3 +172,12 @@ aside{background:#151515;border-left:1px solid #393939}.bar{background:#202020f2
 .node:is(:hover,:focus-visible),.point:is(:hover,:focus-visible){z-index:6}
 .vt-txt b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .vt-txt>span{overflow-wrap:anywhere}
+/* Hàng ảnh nhỏ các nhân vật trên mỗi mốc Timeline */
+.castrow{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:0;z-index:2}
+.castrow>button{margin-left:-5px;border-radius:50%;transition:transform .15s}.castrow>button:first-child{margin-left:0}
+.castrow>button:hover{transform:translateY(-2px) scale(1.12);z-index:1}
+.castrow .avatar{background:#151515;padding:1px}
+.castmore{margin-left:3px!important;font:700 10px var(--head);color:#d0d0d0;background:#202020;border:1px solid #393939;border-radius:10px!important;padding:2px 5px;line-height:1.2}
+.vt-cast{display:flex;align-items:center;margin:6px 0 4px}
+.vt-cast .avatar{margin-left:-4px;background:#151515;padding:1px}.vt-cast .avatar:first-child{margin-left:0}
+.vt-cast em{font:700 11px var(--head);font-style:normal;color:#bdbdbd;margin-left:5px}
