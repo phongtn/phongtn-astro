@@ -49,8 +49,8 @@ function drawLane(c,pts,co,r,end=true){
 const logo=u=>'<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="4">'+(u=='T'?'<circle cx="30" cy="30" r="25"/><path stroke-width="4" d="M19 14H41M19 46H41M21 14Q21 26 30 30Q39 34 39 46M39 14Q39 26 30 30Q21 34 21 46"/>':u=='V'?'<circle cx="22" cy="30" r="15"/><circle cx="38" cy="30" r="15"/><circle cx="30" cy="30" r="27" stroke-width="2.5" stroke-dasharray="4 5"/>':u=='D'?'<circle cx="30" cy="30" r="25"/><path stroke-width="5" d="M18 15V45H28Q42 45 42 30Q42 15 28 15Z"/>':u=='A'?'<path d="M12 46A24 24 0 1 1 25 53"/><path fill="currentColor" stroke="none" d="M4 56L32 0H44V30L36 25V11L25 33H36V28L49 37L36 46V41H21L14 56ZM36 49L44 43V52H36Z"/>':u=='X'?'<circle cx="30" cy="30" r="25"/><path stroke-width="8" d="M13 12L47 48M13 48L47 12"/>':'<circle cx="30" cy="30" r="25"/><path stroke-width="5" d="M36 53V10L13 38H55"/>')+'</svg>';
 function mapPage(){
  page.innerHTML='<section id="map"><div class="maphead row between"><div>'+ey(isRoad()?'Đường tới Doomsday':mode?'Bản đồ chi tiết':'Bản đồ đa vũ trụ')+'<h1>'+(who?P[who].name:filter?U[filter][0]:road?'Timeline':'Đường tới Doomsday')+'</h1></div><div class="row">'+tabs('view',['Timeline','Tổng quan','Năm phát hành','Cốt truyện'],isRoad()?0:mode+1)+ic('filters','filter','Lọc bản đồ')+'</div></div><div id="viewport"><div id="world"></div></div><div class="foot row between"><div class="row">'+btn('player',I('play')+'Bắt đầu','btn primary','Xem dòng thời gian từ đầu đến cuối')+(who||filter||kind||phase?btn('reset',I('back')+'Về Timeline'):'')+'<span class="hint">'+I('mouse')+(mode?'Kéo để di chuyển · Rê chuột vào nhân vật để xem nhanh':'Năm ra mắt dưới mỗi chân dung')+'</span></div><div class="row"><div class="tabs zoom">'+btn('out',I('minus'),'','Thu nhỏ')+'<span id="pct">100%</span>'+btn('in',I('plus'),'','Phóng to')+'<i></i>'+btn('fit',I('fit'),'','Vừa khung')+'</div>'+btn('full',I('full'),'icon full','Toàn màn hình')+ic('info','info','Chú giải và nguồn')+'</div></div></section>';
- const v=$('#viewport');W=v.clientWidth;H=v.clientHeight;WW=W;HH=H;small=W<=680;spots={};
- if(mode)detail();else overview();if(focus&&spots[focus]){tx=W/2-spots[focus][0]*zoom;ty=H/2-spots[focus][1]*zoom;focus=''}transform();gestures(v)
+ const v=$('#viewport');W=v.clientWidth;H=v.clientHeight;WW=W;HH=H;small=W<=680;spots={};vt=false;
+ if(mode)detail();else overview();if(vt)return;if(focus&&spots[focus]){tx=W/2-spots[focus][0]*zoom;ty=H/2-spots[focus][1]*zoom;focus=''}transform();gestures(v)
 }
 let flows=[],flowId=0;
 /* Dòng chảy: các đốm sáng trôi chậm dọc mỗi tuyến về phía Doomsday. */
@@ -108,9 +108,29 @@ let road=true;
 const isRoad=()=>mode&&road&&!filter&&!phase&&!kind&&!who;
 const sortby=(a,seq)=>a.sort((x,y)=>seq.indexOf(x)-seq.indexOf(y)),core='x1 ca av df iw eg escape shield wv l1 l2 mm portal ma dw fa bn tb ship fs visitor dd preview three truth fall end'.split(' ');
 function subset(){return ids().filter(i=>(!filter||E[i].u==filter)&&(!who||eventsFor(who).includes(i))&&(!road||core.includes(i))&&(!kind||(kind=='series'?shows.includes(E[i].f):!shows.includes(E[i].f)))&&(!phase||phaseOf(E[i].f)==phase))}
+const roadLoc={x1:[1,3],ca:[1,0],av:[2,0],df:[3,3],iw:[3,0],eg:[4,0],shield:[5,0],escape:[5,1],wv:[5,2],fa:[6,0],bn:[7,0],tb:[8,0],ship:[9,0],l1:[6,1],l2:[7,1],mm:[6,2],portal:[7,2],ma:[8,2],dw:[8,3],fs:[8,4],visitor:[9,4],dd:[11,2],preview:[12,2],three:[13,2],truth:[14,2],fall:[15,2],end:[16,2]};
+const roadLabel={x1:'Trường Xavier',ca:'Hẹn khiêu vũ',av:'New York',df:'Quay về 1973',iw:'Cú búng tay',eg:'Trộm thời gian',shield:'Trao khiên',wv:'WandaVision',escape:'Loki trốn thoát',fa:'Sam nhận khiên',bn:'Captain America mới',tb:'New Avengers',ship:'Con tàu số 4',l1:'TVA',l2:'Cây thời gian',mm:'Incursion',portal:'Clea',ma:'Monica',dw:'Void',fs:'Galactus',visitor:'Người lạ',dd:'Doomsday',preview:'Trích đoạn',three:'Ba thế giới',truth:'Trái tim Loki',fall:'Pháo plasma',end:'Battleworld'};
+const roadFace=k=>k==='eg'?'tony':k==='dw'?'dead':k==='l2'?'variant':k==='visitor'?'franklin':k==='portal'?'clea':k==='bn'?'torres':k==='shield'?'steve':k==='ship'?'bucky':k==='wv'?'wanda':E[k].c[0];
+/* Timeline dọc cho điện thoại: năm tuyến chạy song song bên trái và hội tụ ở Doomsday. */
+let vt=false;
+function vroad(list){
+ vt=true;$('#map').classList.add('vt');
+ const lanes=['A','T','V','X','F'],order=[...lanes,'D'],laneOf=k=>k=='wv'?'V':E[k].u;
+ const yr=k=>laneOf(k)=='D'?9999:(parseInt(E[k].y)||9998),items=list.slice().sort((a,b)=>yr(a)-yr(b)||roadLoc[a][0]-roadLoc[b][0]||order.indexOf(laneOf(a))-order.indexOf(laneOf(b)));
+ const first={},dd=items.indexOf('dd'),end=dd<0?items.length-1:dd;
+ items.forEach((k,i)=>{const u=laneOf(k);if(first[u]===undefined)first[u]=i});
+ const legend=lanes.filter(u=>first[u]!==undefined).map(u=>'<span class="vt-chip" style="'+tone(u)+'">'+logo(u)+'<b>'+U[u][0]+'</b><small>'+U[u][2]+'</small></span>').join('');
+ const rows=items.map((k,i)=>{
+  const u=laneOf(k),e=E[k],big=k=='dd';
+  const rail=lanes.map(l=>{const on=first[l]!==undefined&&i>=first[l]&&i<=end;return '<i class="'+[on?'on':'',l==u?'me':'',on&&i==first[l]?'start':'',on&&i==end?'last':''].join(' ')+'" style="'+tone(l)+'"></i>'}).join('');
+  const d=dd>=0&&i>=dd?' d'+(i==dd?' dstart':'')+(i==items.length-1?' dlast':''):'';
+  return btn('event:'+k,'<span class="vt-rail'+d+'">'+rail+'</span><span class="round" style="'+tone(u)+';--d:'+(big?64:46)+'px">'+face(roadFace(k),storyYear[k]??(+e.y||2026))+'</span><span class="vt-txt"><small style="'+tone(u)+'">'+U[u][2]+' · '+e.y+'</small><b>'+roadLabel[k]+'</b><span>'+e.name+'</span></span>'+I('next'),'vt-item'+(big?' vt-dd':''),e.name,tone(u))
+ }).join('');
+ $('#viewport').innerHTML='<div class="vt-wrap"><p class="vt-intro">Năm tuyến vũ trụ chạy song song bên trái và hội tụ ở Doomsday. Chạm vào một mốc để đọc chi tiết.</p><div class="vt-legend">'+legend+'</div><div class="vt-list">'+rows+'</div></div>';
+}
 function roadMap(list){
- const loc={x1:[1,3],ca:[1,0],av:[2,0],df:[3,3],iw:[3,0],eg:[4,0],shield:[5,0],escape:[5,1],wv:[5,2],fa:[6,0],bn:[7,0],tb:[8,0],ship:[9,0],l1:[6,1],l2:[7,1],mm:[6,2],portal:[7,2],ma:[8,2],dw:[8,3],fs:[8,4],visitor:[9,4],dd:[11,2],preview:[12,2],three:[13,2],truth:[14,2],fall:[15,2],end:[16,2]};
- const label={x1:'Trường Xavier',ca:'Hẹn khiêu vũ',av:'New York',df:'Quay về 1973',iw:'Cú búng tay',eg:'Trộm thời gian',shield:'Trao khiên',wv:'WandaVision',escape:'Loki trốn thoát',fa:'Sam nhận khiên',bn:'Captain America mới',tb:'New Avengers',ship:'Con tàu số 4',l1:'TVA',l2:'Cây thời gian',mm:'Incursion',portal:'Clea',ma:'Monica',dw:'Void',fs:'Galactus',visitor:'Người lạ',dd:'Doomsday',preview:'Trích đoạn',three:'Ba thế giới',truth:'Trái tim Loki',fall:'Pháo plasma',end:'Battleworld'};
+ if(small)return vroad(list);
+ const loc=roadLoc,label=roadLabel;
  const gap=small?148:145,rh=clamp((H-35)/5,140,181),r=rand(68),x=n=>48+n*gap,y=n=>rh*(.5+n);
  WW=x(Math.max(...list.map(i=>loc[i][0]))+1);HH=rh*5+32;
  const c=makeCanvas();let s='';
@@ -124,7 +144,7 @@ function roadMap(list){
  if(j!==5)pts.push([x(11),y(2)]);
  if(pts.length>1)drawLane(c,pts,U[u][1],r,false);
  if(j<5)s+=btn('universe:'+u,logo(u)+'<span><b>'+U[u][0]+'</b><small>'+U[u][2]+'</small></span>','keymark lanehead','Chỉ xem tuyến '+U[u][0],pos((j==4?x(7):j==2?x(4)-40:j==1?x(4):48)-8,y(j)-34,u)+'transform:translate(0,-50%)');
- for(let k of a){let [a,b]=loc[k],e=E[k],id=k==='eg'?'tony':k==='dw'?'dead':k==='l2'?'variant':k==='visitor'?'franklin':k==='portal'?'clea':k==='bn'?'torres':k==='shield'?'steve':k==='ship'?'bucky':k==='wv'?'wanda':e.c[0];spots[k]=[x(a),y(b)];s+=btn('event:'+k,'<span class="round">'+face(id,storyYear[k]??(+e.y||2026))+'</span><span class="cap">'+label[k]+sub(mode===1?e.y:e.date)+'</span>','node',e.name,pos(x(a),y(b),u)+'--d:'+(k==='dd'?78:52)+'px;--fs:12px;')}
+ for(let k of a){let [a,b]=loc[k],e=E[k],id=roadFace(k);spots[k]=[x(a),y(b)];s+=btn('event:'+k,'<span class="round">'+face(id,storyYear[k]??(+e.y||2026))+'</span><span class="cap">'+label[k]+sub(mode===1?e.y:e.date)+'</span>','node',e.name,pos(x(a),y(b),u)+'--d:'+(k==='dd'?78:52)+'px;--fs:12px;')}
  }
  $('#world').insertAdjacentHTML('beforeend',s);flow();miniMap();if(!tx&&!ty&&zoom===1)zoom=W>950?clamp(Math.min(W/WW,(H-25)/HH),.68,1):clamp((H-8)/HH,.55,1);
 }
