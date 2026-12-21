@@ -244,7 +244,7 @@ async function action(key){
  if(k=='dtab'){dtab=i;show('doom',true);return}
  if(k=='spoiler'){
  spoiler=i;if(!available(conn))conn='dd';screen=screen.filter(s=>!s.startsWith('event:')||available(s.split(':')[1]));draw(false);back();toast('Doomsday · '+sp[i]);return}
- if(k=='mode'||k=='view'){if(k=='view'&&i===0)return openMap('road');if(k=='view')i--;if(!i)clearMap();mode=i;road=false;zoom=1;tx=ty=0;mapPage();return}
+ if(k=='mode'||k=='view'){if(k=='view'&&i===0)return openMap('road');const m=k=='view'?i-1:i;if(!m)clearMap();mode=m;road=false;zoom=1;tx=ty=0;mapPage();return}
  if(k=='toggleRoad'){road=!road;show('filters',true);return}
  if(k=='apply'){closePane();mode=mode||1;zoom=1;tx=ty=0;mapPage();return}
  if(['reset','road','overview','follow','universe','locate'].includes(k))return openMap(k,id);
