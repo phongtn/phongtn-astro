@@ -28,6 +28,8 @@ export interface Host {
 	open(key: string): void;
 	/** Rich hover card for a person at a given in-universe year. */
 	card?(id: string, when?: number): string;
+	syncModal?(): void;
+	onClose?(): void;
 }
 
 interface Ev {
@@ -67,6 +69,35 @@ const GOLD = "#ffd166";
 const DOOM = "#70f6ad";
 const SPEEDS = [0.5, 1, 2, 4];
 const RATE = 1.25; // axis units per second at 1×
+const CORE_LIVES = new Set([
+	"variant",
+	"thor",
+	"loki",
+	"steve",
+	"peggy",
+	"tony",
+	"nat",
+	"wanda",
+	"sam",
+	"strange",
+	"scott",
+	"p2",
+	"wolv",
+	"prof",
+	"mag",
+	"dead",
+	"reed",
+	"sue",
+	"franklin",
+	"doom",
+]);
+
+let activeClose: (() => void) | null = null;
+export function closePlayer(): boolean {
+	if (!activeClose) return false;
+	activeClose();
+	return true;
+}
 
 function events(): Ev[] {
 	const ev = new Map(db.ev.map((r) => [r[0], r]));
@@ -160,6 +191,9 @@ const yearText = (u: number) => {
 
 export function openPlayer(host: Host): void {
 	document.getElementById("player")?.remove();
+	const invoker = document.activeElement as HTMLElement | null;
+	let coreOnly = innerWidth <= 760 || innerHeight <= 700;
+	const activeLives = () => (coreOnly ? LIVES.filter((l) => CORE_LIVES.has(l.id)) : LIVES);
 	const root = document.createElement("div");
 	root.id = "player";
 	root.setAttribute("role", "dialog");
@@ -178,12 +212,18 @@ export function openPlayer(host: Host): void {
 	<div class="pl-ctrl">
 		<button type="button" data-p="restart" aria-label="Phát lại từ đầu">↺</button>
 		<button type="button" data-p="play" class="pl-play" aria-label="Tạm dừng">❚❚</button>
-		<div class="pl-speed" role="group" aria-label="Tốc độ">${SPEEDS.map((s) => `<button type="button" data-p="speed:${s}">${s}×</button>`).join("")}</div>
+		<div class="pl-speed" role="group" aria-label="Tốc độ">${SPEEDS.map((s) => `<button type="button" data-p="speed:${s}" aria-pressed="${s === 1}">${s}×</button>`).join("")}</div>
+		<button type="button" class="pl-castmode" data-p="castmode" aria-pressed="${!coreOnly}" title="Chuyển giữa nhóm nhân vật chính và toàn bộ ${LIVES.length} nhân vật">${coreOnly ? `Chính (${CORE_LIVES.size})` : `Tất cả (${LIVES.length})`}</button>
 		<input type="range" class="pl-scrub" min="0" max="${END}" step="0.01" value="0" aria-label="Tua dòng thời gian">
 	</div>
 	<div class="pl-legend"><span><i class="lg-line"></i>Cuộc đời nhân vật</span><span><i class="lg-born"></i>Ra đời · xuất hiện</span><span><i class="lg-dead">✕</i>Qua đời</span><span><i class="lg-shift"></i>Chuyển nhánh · hợp nhất</span><span><i class="lg-ev"></i>Sự kiện</span><span><i class="lg-link"></i>Nguyên nhân → hệ quả</span><span class="muted">Mỗi vũ trụ có lịch riêng, vị trí giữa các làn chỉ để minh họa.</span></div>`;
 	document.body.append(root);
-	document.body.style.overflow = "hidden";
+	if (host.syncModal) host.syncModal();
+	else {
+		document.body.style.overflow = "hidden";
+		const appRoot = document.getElementById("root") as HTMLElement | null;
+		if (appRoot) appRoot.inert = true;
+	}
 
 	const $ = <T extends Element>(s: string) => root.querySelector(s) as T;
 	const canvas = $<HTMLCanvasElement>("canvas");
@@ -235,61 +275,65 @@ export function openPlayer(host: Host): void {
 		list = all.filter((e) => e.z <= level).sort((a, b) => a.u - b.u);
 		const lastEv = list[list.length - 1] as Ev;
 		stop = Math.min(END, lastEv.u + 1.2);
+		scrub.max = String(stop);
 		const convergence = at("dd");
+		const pool = activeLives();
 		let row = 0;
 		lines = LANES.flatMap((lane) =>
-			LIVES.filter((l) => l.lane === lane.id).map((life) => {
-				const start = life.born !== undefined ? unitOf(life.born) : at(life.first ?? 0);
-				let end = stop;
-				let endKind: Line["endKind"] = "none";
-				let endText = "";
-				let how = "";
-				let evId = "";
-				let worldEnd = false;
-				const d = life.died;
-				const x = life.exit;
-				if (d && (d.z ?? 0) <= level) {
-					end = at(d.at);
-					endKind = d.unsure ? "unsure" : "death";
-					endText = d.text;
-					how = d.how ?? d.text;
-					evId = d.ev ?? (typeof d.at === "string" ? d.at : "");
-				} else if (x) {
-					end = at(x.at);
-					endKind = "exit";
-					endText = x.text;
-					how = x.how ?? x.text;
-					evId = x.ev ?? (typeof x.at === "string" ? x.at : "");
-				} else if (life.lane === "V") {
-					end = convergence;
-					endKind = "fade";
-				} else if (life.lane === "X" && level === 2) {
-					end = at("fall");
-					endKind = "unsure";
-					endText = "Earth-10005 bị hủy diệt";
-					how =
-						"Doom dùng pháo plasma hủy diệt Earth-10005. Phim không nói rõ số phận của từng người trên đó.";
-					evId = "fall";
-					worldEnd = true;
-				} else if (level < 2) {
-					end = convergence;
-				}
-				const back = life.back && life.back.z <= level ? at(life.back.at) : null;
-				return {
-					life,
-					row: row++,
-					start,
-					approx: !!life.approx || life.born === undefined,
-					end,
-					endKind,
-					endText,
-					how,
-					evId,
-					worldEnd,
-					back,
-					backText: life.back?.text ?? "",
-				};
-			}),
+			pool
+				.filter((l) => l.lane === lane.id)
+				.map((life) => {
+					const start = life.born !== undefined ? unitOf(life.born) : at(life.first ?? 0);
+					let end = stop;
+					let endKind: Line["endKind"] = "none";
+					let endText = "";
+					let how = "";
+					let evId = "";
+					let worldEnd = false;
+					const d = life.died;
+					const x = life.exit;
+					if (d && (d.z ?? 0) <= level) {
+						end = at(d.at);
+						endKind = d.unsure ? "unsure" : "death";
+						endText = d.text;
+						how = d.how ?? d.text;
+						evId = d.ev ?? (typeof d.at === "string" ? d.at : "");
+					} else if (x) {
+						end = at(x.at);
+						endKind = "exit";
+						endText = x.text;
+						how = x.how ?? x.text;
+						evId = x.ev ?? (typeof x.at === "string" ? x.at : "");
+					} else if (life.lane === "V") {
+						end = convergence;
+						endKind = "fade";
+					} else if (life.lane === "X" && level === 2) {
+						end = at("fall");
+						endKind = "unsure";
+						endText = "Earth-10005 bị hủy diệt";
+						how =
+							"Doom dùng pháo plasma hủy diệt Earth-10005. Phim không nói rõ số phận của từng người trên đó.";
+						evId = "fall";
+						worldEnd = true;
+					} else if (level < 2) {
+						end = convergence;
+					}
+					const back = life.back && life.back.z <= level ? at(life.back.at) : null;
+					return {
+						life,
+						row: row++,
+						start,
+						approx: !!life.approx || life.born === undefined,
+						end,
+						endKind,
+						endText,
+						how,
+						evId,
+						worldEnd,
+						back,
+						backText: life.back?.text ?? "",
+					};
+				}),
 		);
 		jump(Math.min(P, stop));
 	}
@@ -316,8 +360,9 @@ export function openPlayer(host: Host): void {
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 		ppu = Math.max(34, W / 24);
 		headH = H < 520 ? 16 : 20;
-		for (const l of LANES) laneRows[l.id] = LIVES.filter((x) => x.lane === l.id).length;
-		const rows = LIVES.length;
+		const pool = activeLives();
+		for (const l of LANES) laneRows[l.id] = pool.filter((x) => x.lane === l.id).length;
+		const rows = Math.max(1, pool.length);
 		const gap = H < 520 ? 3 : 6;
 		rowH = Math.max(8, Math.min(24, (H - RULER - 8 - LANES.length * (headH + gap)) / rows));
 		let y = RULER + 4;
@@ -351,7 +396,7 @@ export function openPlayer(host: Host): void {
 		let y = base + (cy - base) * e;
 		if (level === 2 && u > c) {
 			// Battleworld: one band for everyone who survives.
-			const spread = (l.row - LIVES.length / 2) * Math.max(2, rowH * 0.28);
+			const spread = (l.row - lines.length / 2) * Math.max(2, rowH * 0.28);
 			const k = Math.min(1, (u - c) / 1.4);
 			y = cy + spread * (k * k * (3 - 2 * k));
 		}
@@ -449,7 +494,7 @@ export function openPlayer(host: Host): void {
 				ctx.beginPath();
 				ctx.arc(sx, sy, 2.6, 0, 7);
 				ctx.fill();
-				if (rowH >= 11) {
+				if (rowH >= 11 && sx > 46) {
 					ctx.font = `500 ${Math.min(11, rowH * 0.7)}px "Roboto Condensed", sans-serif`;
 					ctx.fillStyle = "rgba(220,232,242,.5)";
 					ctx.textAlign = "right";
@@ -631,7 +676,15 @@ export function openPlayer(host: Host): void {
 			ctx.strokeRect(-s, -s, s * 2, s * 2);
 			ctx.restore();
 		}
-		// Event labels, skipping overlaps per lane
+		// Compute sticky lane pill widths first so scrolling event labels never collide with them
+		const lanePillRight: Record<string, number> = {};
+		for (const lane of LANES) {
+			const fx = X(ZONE - 1, c);
+			if (fx < 120) continue;
+			ctx.font = `800 ${headH < 18 ? 11 : 12}px "Roboto Condensed", sans-serif`;
+			lanePillRight[lane.id] = 18 + ctx.measureText(lane.name.toUpperCase()).width + 8;
+		}
+		// Event labels, skipping overlaps per lane and sticky lane headers
 		const ends: Record<string, number> = {};
 		ctx.textBaseline = "middle";
 		for (const e of list) {
@@ -641,7 +694,7 @@ export function openPlayer(host: Host): void {
 			ctx.font = `${e.key ? 700 : 500} ${headH < 18 ? 10 : 11}px "Roboto Condensed", sans-serif`;
 			const label = e.title.toUpperCase();
 			const w = ctx.measureText(label).width;
-			if (x < (ends[e.lane] ?? -999) + 6) continue;
+			if (x < Math.max(ends[e.lane] ?? -999, lanePillRight[e.lane] ?? 0) + 6) continue;
 			ends[e.lane] = x + w;
 			ctx.fillStyle = e.key ? laneColor(e.lane) : "rgba(220,232,242,.7)";
 			ctx.textAlign = "left";
@@ -928,7 +981,7 @@ export function openPlayer(host: Host): void {
 	}
 
 	function head(l: Line, x: number, y: number, now: number) {
-		const d = Math.max(12, Math.min(26, rowH * 1.3));
+		const d = Math.max(9, Math.min(24, rowH * 0.92));
 		const color = laneColor(l.life.lane);
 		const c = eraCrop(l.life.id, yearOf(Math.min(P, l.end)));
 		const im = c ? pics.get(c[0]) : undefined;
@@ -1075,17 +1128,30 @@ export function openPlayer(host: Host): void {
 		}
 	}
 
+	function renderEndBtns() {
+		card.querySelector(".pl-endbtns")?.remove();
+		const more =
+			level < 2
+				? `<button type="button" class="pl-cta" data-p="spoil:2"><span class="qmark">?</span>Xem tiếp sau Doomsday (có tiết lộ)</button>`
+				: "";
+		card.insertAdjacentHTML(
+			"beforeend",
+			`<div class="pl-endbtns">${more}<button type="button" data-p="restart">↺ Xem lại</button><button type="button" data-p="close">Về bản đồ</button></div>`,
+		);
+	}
+
 	function jump(u: number) {
 		P = Math.max(0, Math.min(stop, u));
 		seen = new Map();
 		lifeSeen = new Set();
 		ticker.textContent = "";
-		tip.hidden = true;
+		unpinTip();
 		const now = performance.now();
 		crossings(-1, P, now, true);
 		const lastEv = [...list].reverse().find((e) => e.u <= P);
 		if (lastEv) showCard(lastEv);
 		else intro();
+		if (P >= stop - 0.02) renderEndBtns();
 		dwell = 0;
 	}
 
@@ -1129,26 +1195,43 @@ export function openPlayer(host: Host): void {
 
 	function finish() {
 		setPlaying(false);
-		const more =
-			level < 2
-				? `<button type="button" class="pl-cta" data-p="spoil:2"><span class="qmark">?</span>Xem tiếp sau Doomsday (có tiết lộ)</button>`
-				: "";
 		card.classList.add("open");
 		const fold = card.querySelector(".pl-fold");
 		if (fold) fold.textContent = "Thu gọn ▴";
-		card.insertAdjacentHTML(
-			"beforeend",
-			`<div class="pl-endbtns">${more}<button type="button" data-p="restart">↺ Xem lại</button><button type="button" data-p="close">Về bản đồ</button></div>`,
-		);
+		renderEndBtns();
+	}
+
+	function askSpoil(nextLevel: number) {
+		root.querySelector(".pl-confirm")?.remove();
+		setPlaying(false);
+		const modal = document.createElement("div");
+		modal.className = "pl-confirm";
+		modal.setAttribute("role", "alertdialog");
+		modal.setAttribute("aria-modal", "true");
+		modal.setAttribute("aria-labelledby", "plWarnTitle");
+		modal.innerHTML = `<div class="pl-confirmbox"><div class="warnbox"><span class="qmark big">!</span><h2 id="plWarnTitle">Cảnh báo tiết lộ nội dung</h2></div><p>Phần tiếp theo kể động cơ của Doom, các bước ngoặt và kết phim Avengers: Doomsday. Nếu chưa xem phim, bạn nên dừng lại ở đây.</p><div class="pl-endbtns"><button type="button" class="pl-cta" data-p="confirmspoil:${nextLevel}">Tôi hiểu, xem tiếp</button><button type="button" data-p="cancelspoil">Để sau</button></div></div>`;
+		root.append(modal);
+		modal
+			.querySelector<HTMLButtonElement>('[data-p="cancelspoil"]')
+			?.focus({ preventScroll: true });
 	}
 
 	function close() {
+		activeClose = null;
 		cancelAnimationFrame(raf);
 		ro.disconnect();
 		removeEventListener("keydown", onKey, true);
 		root.remove();
-		document.body.style.overflow = "";
+		if (host.syncModal) host.syncModal();
+		else {
+			document.body.style.overflow = "";
+			const appRoot = document.getElementById("root") as HTMLElement | null;
+			if (appRoot) appRoot.inert = false;
+		}
+		host.onClose?.();
+		if (invoker?.isConnected) invoker.focus({ preventScroll: true });
 	}
+	activeClose = close;
 
 	root.addEventListener("click", (ev) => {
 		const t = (ev.target as Element).closest<HTMLElement>("[data-p]");
@@ -1170,17 +1253,25 @@ export function openPlayer(host: Host): void {
 		if (k === "speed") {
 			speed = Number(v);
 			for (const b of root.querySelectorAll<HTMLButtonElement>("[data-p^=speed]")) {
-				b.classList.toggle("on", b.dataset.p === `speed:${v}`);
+				const on = b.dataset.p === `speed:${v}`;
+				b.classList.toggle("on", on);
+				b.setAttribute("aria-pressed", String(on));
 			}
 		}
+		if (k === "castmode") {
+			coreOnly = !coreOnly;
+			t.textContent = coreOnly ? `Chính (${CORE_LIVES.size})` : `Tất cả (${LIVES.length})`;
+			t.setAttribute("aria-pressed", String(!coreOnly));
+			const was = P;
+			layout();
+			rebuild();
+			jump(Math.min(was, stop));
+		}
 		if (k === "spoil") {
-			if (
-				Number(v) > level &&
-				!confirm(
-					"Cảnh báo tiết lộ nội dung: phần tiếp theo kể động cơ của Doom, các bước ngoặt và kết phim Avengers: Doomsday. Bạn vẫn muốn xem?",
-				)
-			)
+			if (Number(v) > level) {
+				askSpoil(Number(v));
 				return;
+			}
 			const was = P;
 			level = Number(v);
 			host.setSpoiler(level);
@@ -1188,7 +1279,26 @@ export function openPlayer(host: Host): void {
 			jump(Math.min(was, stop));
 			setPlaying(true);
 		}
+		if (k === "confirmspoil") {
+			root.querySelector(".pl-confirm")?.remove();
+			const was = P;
+			level = Number(v);
+			host.setSpoiler(level);
+			rebuild();
+			jump(Math.min(was, stop));
+			setPlaying(true);
+		}
+		if (k === "cancelspoil") {
+			root.querySelector(".pl-confirm")?.remove();
+			playBtn.focus({ preventScroll: true });
+		}
+		if (k === "focus") {
+			unpinTip();
+			const e = byId.get(v);
+			if (e && e.z <= level) showCard(e);
+		}
 		if (k === "person" || k === "event") {
+			unpinTip();
 			setPlaying(false);
 			host.open(`${k}:${v}`);
 		}
@@ -1221,18 +1331,40 @@ export function openPlayer(host: Host): void {
 		}
 		return null;
 	}
-	function showTip(ev: PointerEvent | MouseEvent) {
+	let lastPointer = "mouse";
+	let pinnedKey = "";
+	function unpinTip() {
+		pinnedKey = "";
+		tip.classList.remove("pinned");
+		tip.hidden = true;
+	}
+	function showTip(ev: PointerEvent | MouseEvent, touchPin = false) {
 		const r = canvas.getBoundingClientRect();
 		const h = hit(ev.clientX - r.left, ev.clientY - r.top);
 		canvas.style.cursor = h ? "pointer" : "default";
 		tip.hidden = !h;
-		const rich = h?.mark
+		let rich = h?.mark
 			? h.mark.html()
 			: h?.kind === "person" && host.card
 				? host.card(h.id, yearOf(P))
 				: "";
+		if (touchPin && h && rich) {
+			const act =
+				h.kind === "mark"
+					? byId.get(h.id) && (byId.get(h.id) as Ev).z <= level
+						? `focus:${h.id}`
+						: h.mark?.who
+							? `person:${h.mark.who}`
+							: ""
+					: `person:${h.id}`;
+			if (act)
+				rich += `<button type="button" class="pl-tipbtn" data-p="${act}">Xem chi tiết ↗</button>`;
+		}
 		tip.classList.toggle("rich", !!rich);
+		tip.classList.toggle("pinned", touchPin && !!h);
 		if (h?.mark) tip.style.setProperty("--a", h.mark.color);
+		else if (h?.kind === "person")
+			tip.style.setProperty("--a", laneColor(db.peopleById[h.id]?.[4] ?? "A"));
 		else tip.style.removeProperty("--a");
 		if (h) {
 			if (rich) tip.innerHTML = rich;
@@ -1248,11 +1380,45 @@ export function openPlayer(host: Host): void {
 		}
 		return h;
 	}
-	canvas.addEventListener("pointermove", showTip);
-	canvas.addEventListener("pointerleave", () => {
+	canvas.addEventListener("pointerdown", (ev) => {
+		lastPointer = ev.pointerType || "mouse";
+	});
+	canvas.addEventListener("pointermove", (ev) => {
+		if (ev.pointerType === "touch" || pinnedKey) return;
+		showTip(ev);
+	});
+	canvas.addEventListener("pointerleave", (ev) => {
+		if (ev.pointerType === "touch" || pinnedKey) return;
 		tip.hidden = true;
 	});
 	canvas.addEventListener("click", (ev) => {
+		if (lastPointer === "touch") {
+			const r = canvas.getBoundingClientRect();
+			const h = hit(ev.clientX - r.left, ev.clientY - r.top);
+			if (!h) {
+				unpinTip();
+				return;
+			}
+			setPlaying(false);
+			if (h.kind === "event") {
+				unpinTip();
+				showCard(byId.get(h.id) as Ev);
+				return;
+			}
+			const key = `${h.kind}:${h.id}:${h.mark?.who ?? ""}`;
+			if (pinnedKey !== key) {
+				pinnedKey = key;
+				showTip(ev, true);
+				return;
+			}
+			unpinTip();
+			if (h.kind === "mark") {
+				const e = byId.get(h.id);
+				if (e && e.z <= level) showCard(e);
+				else if (h.mark?.who) host.open(`person:${h.mark.who}`);
+			} else host.open(`person:${h.id}`);
+			return;
+		}
 		const h = showTip(ev);
 		if (!h) return;
 		setPlaying(false);
@@ -1265,9 +1431,20 @@ export function openPlayer(host: Host): void {
 	});
 
 	function onKey(ev: KeyboardEvent) {
-		if (!root.isConnected || document.getElementById("veil")?.hidden === false) return;
+		if (
+			!root.isConnected ||
+			document.getElementById("veil")?.hidden === false ||
+			document.getElementById("trailer")
+		)
+			return;
 		if (ev.key === "Escape") {
 			ev.preventDefault();
+			const confirmEl = root.querySelector(".pl-confirm");
+			if (confirmEl) {
+				confirmEl.remove();
+				playBtn.focus({ preventScroll: true });
+				return;
+			}
 			close();
 		} else if (ev.key === " " && !(ev.target as Element).matches("button,input")) {
 			ev.preventDefault();

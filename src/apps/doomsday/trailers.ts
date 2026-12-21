@@ -71,13 +71,24 @@ export const TRAILERS: Record<string, string> = {
 
 let box: HTMLDivElement | null = null;
 let back: HTMLElement | null = null;
+let prevInert: [HTMLElement, boolean][] = [];
 
 function close() {
 	if (!box) return;
 	box.remove();
 	box = null;
 	document.removeEventListener("keydown", onKey, true);
-	back?.focus({ preventScroll: true });
+	for (const [el, was] of prevInert) {
+		if (el.isConnected) el.inert = was;
+	}
+	prevInert = [];
+	if (back?.isConnected) back.focus({ preventScroll: true });
+}
+
+export function closeTrailer(): boolean {
+	if (!box) return false;
+	close();
+	return true;
 }
 
 function onKey(e: KeyboardEvent) {
@@ -94,6 +105,14 @@ export function openTrailer(id: string, title: string) {
 	if (!video) return;
 	close();
 	back = document.activeElement as HTMLElement | null;
+	prevInert = [];
+	for (const id of ["root", "veil", "player"]) {
+		const el = document.getElementById(id) as HTMLElement | null;
+		if (el && !el.hidden) {
+			prevInert.push([el, el.inert]);
+			el.inert = true;
+		}
+	}
 	box = document.createElement("div");
 	box.id = "trailer";
 	box.setAttribute("role", "dialog");

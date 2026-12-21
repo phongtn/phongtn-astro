@@ -1,10 +1,10 @@
 // @ts-nocheck — ported as-is from the original single-file app; the new
 // timeline player (player.ts) is the typed part.
 import { db } from "./db";
-import { openPlayer } from "./player";
+import { closePlayer, openPlayer } from "./player";
 import { eraCrop } from "./eras";
 import { MOMENTS } from "./chronicle";
-import { openTrailer, TRAILERS } from "./trailers";
+import { closeTrailer, openTrailer, TRAILERS } from "./trailers";
 const storyYear=Object.fromEntries(MOMENTS.map(m=>[m.id,m.t??2027]));
 
 const imgSrc = (name) => "/doomsday/img/" + name.replace(/\.jpg$/, "") + ".webp";
@@ -14,13 +14,13 @@ db.extra.forEach(([id,f,u,date,name,c,why,after,r],n)=>E[id]={id,f,u,date,name,c
 const order=F.flatMap(k=>[k,...keys(E).filter(v=>E[v].f==k&&v!=k)]);
 const U={A:['Avengers','#58acff','Earth-616'],X:['X-Men','#ffb655','Earth-10005'],F:['Fantastic Four','#4de8f7','Earth-828'],T:['Loki & TVA','#8df3bc','Ngoài thời gian'],V:['Các thực tại khác','#c195ff','Đa vũ trụ'],S:['Spider-Man','#ff7b86','Các thế giới Nhện'],O:['Bộ Tứ đời trước','#c3cbd9','2005 & 2015'],D:['Doomsday','#70f6ad','Hội tụ']};
 const icon={map:'M2 12h20M5 8v8m7-13v18m7-14v10',book:'M12 6C8 3 5 4 2 4v15q5-1 10 1 5-2 10-1V4q-5-1-10 2v14',people:'M15 21v-2a5 5 0 00-5-5H7a5 5 0 00-5 5v2M8.5 3a4 4 0 100 8 4 4 0 000-8M16 4a4 4 0 010 7m2 4q4 1 4 6',net:'M6 9a3 3 0 100 6 3 3 0 000-6M18 2a3 3 0 100 6 3 3 0 000-6M18 16a3 3 0 100 6 3 3 0 000-6M8 10.5l7-4M8 13.5l7 4',films:'M4 4h16a1 1 0 011 1v14a1 1 0 01-1 1H4a1 1 0 01-1-1V5a1 1 0 011-1M7 4v16M17 4v16M3 12h18M3 8h4m10 0h4M3 16h4m10 0h4',search:'M10.5 3a7.5 7.5 0 100 15 7.5 7.5 0 000-15M16 16l5 5',shield:'M12 2l8 3v7q0 6-8 10-8-4-8-10V5zM8.5 12l2.5 2.5 4.5-5',down:'M6 9l6 6 6-6',filter:'M3 7h3m4 0h11M3 17h10m4 0h4M8 5a2 2 0 100 4 2 2 0 000-4M15 15a2 2 0 100 4 2 2 0 000-4',plus:'M4 12h16M12 4v16',minus:'M4 12h16',fit:'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5M9 9h6v6H9z',full:'M3 9V3h6M15 3h6v6M21 15v6h-6M9 21H3v-6',info:'M12 2a10 10 0 100 20 10 10 0 000-20M12 11v6m0-10v.2',x:'M6 6l12 12M6 18L18 6',back:'M20 12H4m7-7l-7 7 7 7',next:'M4 12h16m-7-7 7 7-7 7',out:'M6 18L18 6M6 6h12v12',check:'M4 12l5 5L20 6',play:'M6 4l13 8-13 8z',mouse:'M12 2a7 7 0 00-7 7v6a7 7 0 0014 0V9a7 7 0 00-7-7M12 6v4',right:'M9 5l7 7-7 7',clock:'M12 2a10 10 0 100 20 10 10 0 000-20M12 6v6l4 3'};
-const I=k=>'<svg viewBox="0 0 24 24" fill="'+(k=='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon[k]+'"/></svg>',btn=(key,html,cls='btn',title='',style='')=>'<button type="button" data-k="'+key+'" class="'+cls+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+' style="'+style+'">'+html+'</button>',ic=(k,n,label)=>btn(k,I(n),'icon',label),img=(id,cls='',alt='')=>'<img class="'+cls+'" alt="'+esc(alt)+'" draggable="false" loading="lazy" decoding="async" src="'+imgSrc(id)+'">',tone=u=>'--a:'+U[u][1],sub=t=>'<small>'+t+'</small>',tag=t=>'<div class="tag">'+t+'</div>',ey=t=>'<div class="eyebrow">'+t+'</div>',muted=t=>'<p class="sub">'+t+'</p>',section=(t,s)=>'<section class="section"><h3>'+t+'</h3>'+s+'</section>',note=(t,s)=>'<p class="note"><strong>'+t+'</strong>'+s+'</p>',row=(a,b)=>'<div class="row between wrap">'+a+b+'</div>',col=(a,c='')=>'<div class="col '+c+'">'+a+'</div>',tabs=(k,list,idx)=>'<div class="tabs">'+list.map((t,i)=>btn(k+':'+i,t,i==idx?'on':'')).join('')+'</div>',link=(l,url)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+l+' ↗</a>';
+const I=k=>'<svg viewBox="0 0 24 24" fill="'+(k=='play'?'currentColor':'none')+'" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icon[k]+'"/></svg>',btn=(key,html,cls='btn',title='',style='',extra='')=>'<button type="button" data-k="'+key+'" class="'+cls+'" '+(title?'aria-label="'+esc(title)+'" title="'+esc(title)+'"':'')+(extra?' '+extra:'')+' style="'+style+'">'+html+'</button>',ic=(k,n,label)=>btn(k,I(n),'icon',label),img=(id,cls='',alt='')=>'<img class="'+cls+'" alt="'+esc(alt)+'" draggable="false" loading="lazy" decoding="async" src="'+imgSrc(id)+'">',tone=u=>'--a:'+U[u][1],sub=t=>'<small>'+t+'</small>',subcap=(name,y)=>'<small class="subcap"><span>'+name+'</span><b>· '+y+'</b></small>',tag=t=>'<div class="tag">'+t+'</div>',ey=t=>'<div class="eyebrow">'+t+'</div>',muted=t=>'<p class="sub">'+t+'</p>',section=(t,s)=>'<section class="section"><h3>'+t+'</h3>'+s+'</section>',note=(t,s)=>'<p class="note"><strong>'+t+'</strong>'+s+'</p>',row=(a,b)=>'<div class="row between wrap">'+a+b+'</div>',col=(a,c='')=>'<div class="col '+c+'">'+a+'</div>',tabs=(k,list,idx)=>'<div class="tabs" role="group">'+list.map((t,i)=>btn(k+':'+i,t,i==idx?'on':'','','','aria-pressed="'+(i==idx)+'"')).join('')+'</div>',link=(l,url)=>'<a target="_blank" rel="noopener noreferrer" href="'+url+'">'+l+' ↗</a>';
 function face(k,when){let p=P[k],c=eraCrop(k,when),inside=p.name.split(' ').filter(s=>s!='·').slice(0,2).map(s=>s[0]).join('');if(c){const [f,x,y,w,b=1]=c;inside='<img draggable="false" alt="" style="width:'+100/w+'%;left:50%;top:50%;transform:translate(-'+100*x+'%,-'+100*y+'%);filter:brightness('+b+') saturate(1.11)" src="'+imgSrc(f)+'">'}return '<span class="face" data-who="'+k+'"'+(when!=null?' data-when="'+when+'"':'')+' style="font-size:calc(var(--d) * .36)">'+inside+'</span>'}
 const av=(k,d=44,when)=>'<span class="avatar" style="'+tone(P[k].u)+';--d:'+d+'px">'+face(k,when)+'</span>',pills=ids=>'<div class="row wrap dense">'+ids.map(k=>btn('person:'+k,av(k,30)+P[k].name,'personlink')).join('')+'</div>';
 let tab=0,mode=1,spoiler=0,filter='',who='',focus='',screen=[],zoom=1,tx=0,ty=0,W,H,WW,HH,small,spots={},read=0,chap=0,watch=0,seen={},notSeen=false,univ='',search='',tier='',conn='dd',rel=true,kind='',phase='',typer='',restoreFocus,backFocus,dtab=0;
 try{seen=JSON.parse(localStorage.getItem('avengers-watch-v2')||'{}')}catch{}
 const available=k=>E[k]&&E[k].z<=spoiler,ids=()=>order.filter(available),eventsFor=k=>ids().filter(i=>E[i].c.includes(k)||i===P[k].f),children=k=>ids().filter(i=>E[i].r.includes(k)),pages=['Bản đồ','Cốt truyện','Nhân vật','Sự kiện','Trailer'],icons=['map','book','people','net','films'],sp=['Ẩn tiết lộ','Xem trước','Toàn bộ'];
-function header(){$('header').innerHTML=btn('nav:0',img('d03','','Avengers: Doomsday'),'brand','Trang đầu')+'<nav>'+pages.map((n,i)=>btn('nav:'+i,I(icons[i])+n,'navitem '+(i==tab?'on':''))).join('')+'</nav><div class="row tools">'+ic('search','search','Tìm kiếm (/)')+'</div>'}
+function header(){$('header').innerHTML=btn('nav:0',img('d03','','Avengers: Doomsday'),'brand','Trang đầu')+'<nav aria-label="Điều hướng chính">'+pages.map((n,i)=>btn('nav:'+i,I(icons[i])+n,'navitem '+(i==tab?'on':''),'','',i==tab?'aria-current="page"':'')).join('')+'</nav><div class="row tools">'+btn('shield',I('shield')+'<span class="sp-lbl">'+sp[spoiler]+'</span>','pill sp-pill'+(spoiler?' on':''),'Mức tiết lộ: '+sp[spoiler])+ic('search','search','Tìm kiếm (/)')+'</div>'}
 const rand=n=>()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296);
 function stars(){
  const bg=$('#bg'),w=innerWidth,h=innerHeight;bg.width=w;bg.height=h;
@@ -48,7 +48,7 @@ function drawLane(c,pts,co,r,end=true){
 }
 const logo=u=>'<svg viewBox="0 0 60 60" fill="none" stroke="currentColor" stroke-width="4">'+(u=='T'?'<circle cx="30" cy="30" r="25"/><path stroke-width="4" d="M19 14H41M19 46H41M21 14Q21 26 30 30Q39 34 39 46M39 14Q39 26 30 30Q21 34 21 46"/>':u=='V'?'<circle cx="22" cy="30" r="15"/><circle cx="38" cy="30" r="15"/><circle cx="30" cy="30" r="27" stroke-width="2.5" stroke-dasharray="4 5"/>':u=='D'?'<circle cx="30" cy="30" r="25"/><path stroke-width="5" d="M18 15V45H28Q42 45 42 30Q42 15 28 15Z"/>':u=='A'?'<path d="M12 46A24 24 0 1 1 25 53"/><path fill="currentColor" stroke="none" d="M4 56L32 0H44V30L36 25V11L25 33H36V28L49 37L36 46V41H21L14 56ZM36 49L44 43V52H36Z"/>':u=='X'?'<circle cx="30" cy="30" r="25"/><path stroke-width="8" d="M13 12L47 48M13 48L47 12"/>':'<circle cx="30" cy="30" r="25"/><path stroke-width="5" d="M36 53V10L13 38H55"/>')+'</svg>';
 function mapPage(){
- page.innerHTML='<section id="map"><div class="maphead row between"><div>'+ey(isRoad()?'Đường tới Doomsday':mode?'Bản đồ chi tiết':'Bản đồ đa vũ trụ')+'<h1>'+(who?P[who].name:filter?U[filter][0]:road?'Timeline':'Đường tới Doomsday')+'</h1></div><div class="row">'+tabs('view',['Timeline','Tổng quan','Năm phát hành','Cốt truyện'],isRoad()?0:mode+1)+ic('filters','filter','Lọc bản đồ')+'</div></div><div id="viewport"><div id="world"></div></div><div class="foot row between"><div class="row">'+btn('player',I('play')+'Bắt đầu','btn primary','Xem dòng thời gian từ đầu đến cuối')+(who||filter||kind||phase?btn('reset',I('back')+'Về Timeline'):'')+(mode?'<span class="hint">'+I('mouse')+'Kéo để di chuyển · Rê chuột vào nhân vật để xem nhanh'+'</span>':'')+'</div><div class="row"><div class="tabs zoom">'+btn('out',I('minus'),'','Thu nhỏ')+'<span id="pct">100%</span>'+btn('in',I('plus'),'','Phóng to')+'<i></i>'+btn('fit',I('fit'),'','Vừa khung')+'</div>'+btn('full',I('full'),'icon full','Toàn màn hình')+ic('info','info','Chú giải và nguồn')+'</div></div></section>';
+ page.innerHTML='<section id="map"><div class="maphead row between"><div>'+ey(isRoad()?'Đường tới Doomsday':mode?'Bản đồ chi tiết':'Bản đồ đa vũ trụ')+'<h1>'+(who?P[who].name:filter?U[filter][0]:road?'Timeline':'Đường tới Doomsday')+'</h1></div><div class="row">'+tabs('view',['Timeline','Tổng quan','Năm phát hành','Cốt truyện'],isRoad()?0:mode+1)+ic('filters','filter','Lọc bản đồ')+'</div></div><div id="viewport"><div id="world"></div></div><div class="foot row between"><div class="row">'+btn('player',I('play')+'Bắt đầu','btn primary','Xem dòng thời gian từ đầu đến cuối')+(who||filter||kind||phase?btn('reset',I('back')+'Về Timeline'):'')+(mode?'<span class="hint">'+I('mouse')+'Kéo để di chuyển · Rê chuột vào nhân vật để xem nhanh'+'</span>':'')+'</div><div class="row"><div class="tabs zoom" role="group" aria-label="Thu phóng bản đồ">'+btn('out',I('minus'),'','Thu nhỏ')+'<button type="button" id="pct" data-k="zoom100" aria-label="Đặt thu phóng 100%" title="Đặt thu phóng 100%">100%</button>'+btn('in',I('plus'),'','Phóng to')+'<i></i>'+btn('fit',I('fit'),'','Vừa khung')+'</div>'+btn('full',I('full'),'icon full','Toàn màn hình')+ic('info','info','Chú giải và nguồn')+'</div></div></section>';
  const v=$('#viewport');W=v.clientWidth;H=v.clientHeight;WW=W;HH=H;small=W<=680;spots={};vt=false;
  if(mode)detail();else overview();if(vt)return;if(focus&&spots[focus]){tx=W/2-spots[focus][0]*zoom;ty=H/2-spots[focus][1]*zoom;focus=''}transform();gestures(v)
 }
@@ -82,12 +82,13 @@ function overview(){
  ['F',['reed','sue','johnny','ben','galactus'],[88,76,62,67,73],[1,-20,10,-14,2],['fs','visitor']]];
  let s='',ends=['Avengers','Endgame','Trask','Void','First Steps','Franklin'];
  for(let j=0;j<3;j++){
- const [u,ps,sizes,offset,marks]=rows[j],color=U[u][1],y=H*(small?.111+j*.245:.151+j*.324),x=W*(small?.103:.184),step=W*(small?.198:.121),coords=ps.map((k,i)=>[x+step*i+(j==1&&!small?W*.018:0),y+scale*offset[i]*(small?.35:1)]),start=small?-10:W*.108,pts=[[start,y+2],...coords];
+ const mid=!small&&W<=960,teamX=small?18:mid?Math.max(64,W*.072):W*.068,start=small?-10:mid?Math.max(120,W*.125):W*.108,x=small?W*.103:mid?Math.max(162,W*.195):W*.184,step=small?W*.198:mid?(dx-dd*.85-x)/4.1:W*.121;
+ const [u,ps,sizes,offset,marks]=rows[j],color=U[u][1],y=H*(small?.111+j*.245:.151+j*.324),coords=ps.map((k,i)=>[x+step*i+(j==1&&!small&&!mid?W*.018:0),y+scale*offset[i]*(small?.35:1)]),pts=[[start,y+2],...coords];
  if(!small)pts.push([W*.769,y+(dy-y)*.66],[dx,dy]);else pts.push([W+12,y]);
  drawLane(c,pts,color,r);
- if(!small)flare(c,W*.077,y,92*scale,color,.17);
+ if(!small)flare(c,teamX+8,y,92*scale,color,.17);
  let title=logo(u)+'<b>'+U[u][0]+'</b><small>'+U[u][2]+'</small>';
- s+=btn('universe:'+u,title,'team','Khám phá '+U[u][0],pos(small?18:W*.068,small?y-40*scale:y,u)+'--mark:'+(small?21:clamp(45*scale,28,72))+'px;--sz:'+(small?15:clamp(22*scale,13,34))+'px;'+(small?'transform:translateY(-50%)':''));
+ s+=btn('universe:'+u,title,'team','Khám phá '+U[u][0],pos(teamX,small?y-40*scale:y,u)+'--mark:'+(small?21:clamp(45*scale,28,72))+'px;--sz:'+(small?15:clamp(22*scale,13,34))+'px;'+(small?'transform:translateY(-50%)':''));
  coords.forEach(([cx,cy],i)=>{
  let k=ps[i],d=sizes[i]*scale*(small?.615:1),p=P[k],name=(k=='variant'?'Loki · TVA':k=='reed'?'Mr. Fantastic':k=='sue'?'Invisible Woman':p.name);
  if(small){name=({steve:'Cap',strange:'Strange',reed:'Reed',sue:'Sue',johnny:'Johnny',ben:'Ben',prof:'Xavier',wolv:'Logan'}[k]||name)}
@@ -128,7 +129,7 @@ function vroad(list){
   return btn('event:'+k,'<span class="vt-rail'+d+'">'+rail+'</span><span class="round" style="'+tone(u)+';--d:'+(big?64:46)+'px">'+face(roadFace(k),storyYear[k]??(+e.y||2026))+'</span><span class="vt-txt"><small style="'+tone(u)+'">'+U[u][2]+'</small><b>'+film(e.f)+'</b><span>'+e.name+' · '+e.y+'</span>'+(castOf(k).length?'<span class="vt-cast">'+castOf(k).slice(0,5).map(p=>av(p,22,storyYear[k]??+e.y)).join('')+(castOf(k).length>5?'<em>+'+(castOf(k).length-5)+'</em>':'')+'</span>':'')+'</span>'+I('next'),'vt-item'+(big?' vt-dd':''),film(e.f)+' — '+e.name+' · '+e.y,tone(u))
  }).join('');
  const more=spoiler<2&&dd>=0?btn('shield','<span class="vt-rail"></span><span class="qmark">?</span><span class="vt-txt"><small style="'+tone('D')+'">Sau Doomsday</small><b>Chuyện gì xảy ra tiếp?</b><span>Có tiết lộ nội dung phim · chạm để xem</span></span>'+I('next'),'vt-item vt-ask','Xem tiếp sau Doomsday (có tiết lộ nội dung)'):'';
- $('#viewport').innerHTML='<div class="vt-wrap"><p class="vt-intro">Năm tuyến vũ trụ chạy song song bên trái và hội tụ ở Doomsday. Chạm vào một mốc để đọc chi tiết.</p><div class="vt-legend">'+legend+'</div><div class="vt-list">'+rows+more+'</div></div>';
+ $('#viewport').innerHTML='<div class="vt-wrap"><div class="vt-legend">'+legend+'</div><div class="vt-list">'+rows+more+'</div></div>';
 }
 function roadMap(list){
  if(small)return vroad(list);
@@ -144,7 +145,7 @@ function roadMap(list){
  if(j!==5)pts.push([x(11),y(2)]);
  if(pts.length>1)drawLane(c,pts,U[u][1],r,false);
  if(j<5)s+=btn('universe:'+u,logo(u)+'<span><b>'+U[u][0]+'</b><small>'+U[u][2]+'</small></span>','keymark lanehead','Chỉ xem tuyến '+U[u][0],pos(start[j][0]-4,start[j][1],u)+'transform:translate(-100%,-50%)');
- for(let k of a){let [a,b]=loc[k],e=E[k],id=roadFace(k);spots[k]=[x(a),y(b)];const cast=castOf(k),yr=storyYear[k]??(+e.y||2026);if(cast.length)s+='<div class="castrow" style="'+pos(x(a),y(b)-(k==='dd'?60:47),u)+'">'+cast.slice(0,4).map(p=>btn('person:'+p,av(p,24,yr),'',P[p].name)).join('')+(cast.length>4?btn('event:'+k,'+'+(cast.length-4),'castmore','Xem thêm '+(cast.length-4)+' nhân vật'):'')+'</div>';s+=btn('event:'+k,'<span class="round">'+face(id,storyYear[k]??(+e.y||2026))+'</span><span class="cap"><b class="t1">'+film(e.f)+'</b><small>'+e.name+' · '+e.y+'</small></span>','node',film(e.f)+' — '+e.name+' · '+e.y,pos(x(a),y(b),u)+'--d:'+(k==='dd'?78:52)+'px;--fs:12px;')}
+ for(let k of a){let [a,b]=loc[k],e=E[k],id=roadFace(k);spots[k]=[x(a),y(b)];const cast=castOf(k),yr=storyYear[k]??(+e.y||2026);if(cast.length)s+='<div class="castrow" style="'+pos(x(a),y(b)-(k==='dd'?60:47),u)+'">'+cast.slice(0,4).map(p=>btn('person:'+p,av(p,24,yr),'',P[p].name)).join('')+(cast.length>4?btn('event:'+k,'+'+(cast.length-4),'castmore','Xem thêm '+(cast.length-4)+' nhân vật'):'')+'</div>';s+=btn('event:'+k,'<span class="round">'+face(id,storyYear[k]??(+e.y||2026))+'</span><span class="cap"><b class="t1">'+film(e.f)+'</b>'+subcap(e.name,e.y)+'</span>','node',film(e.f)+' — '+e.name+' · '+e.y,pos(x(a),y(b),u)+'--d:'+(k==='dd'?78:52)+'px;--fs:12px;')}
  }
  if(ask)s+=btn('shield','<span class="qmark">?</span><span class="cap">Sau Doomsday<small>Có tiết lộ</small></span>','node asknode','Xem tiếp sau Doomsday (có tiết lộ nội dung)',pos(x(12),y(2),'D')+'--gap:'+(gap-60)+'px;');
  $('#world').insertAdjacentHTML('beforeend',s);flow();miniMap();if(!tx&&!ty&&zoom===1)zoom=W>950?clamp(Math.min(W/WW,(H-25)/HH),.68,1):clamp((H-8)/HH,.55,1);
@@ -157,7 +158,7 @@ function detail(){
  if(mode==1)a.sort((a,b)=>year(a)-year(b));let x=0,cols=a.map((k,i)=>{x=x+1;max=Math.max(max,x);return x});return {u:u=='all'?P[who].u:u,a,cols,y:HH/2+(j-(groups.length-1)*.5)*rh-12}});
  let gap=groups.length===1?clamp((W-175)/max,small?160:184,259):172;WW=Math.max(W,(max+1)*gap+65);let c=makeCanvas(),s='',r=rand(1999);
  for(let {u,a,cols,y} of arr){let points=a.map((k,i)=>[68+cols[i]*gap,y+(i%2?1:-1)*(groups.length===1?20:4)]);drawLane(c,[[98,y],...points],U[u][1],r,false);s+='<div class="keymark" style="'+pos(69,y-28,u)+'">'+(who?P[who].name:U[u][0])+'</div>';
- points.forEach(([x,y],i)=>{let k=a[i],e=E[k];spots[k]=[x,y];let people=who?[who]:[...e.c].sort((a,b)=>(P[b].f==k)-(P[a].f==k));s+=btn('event:'+k,'<em>'+(mode==1?e.y:e.date)+'</em><i></i><span class="cap"><b class="t1">'+film(e.f)+'</b><small>'+e.name+' · '+e.y+'</small></span>','point '+(k==focus?'sel':''),film(e.f)+' — '+e.name+' · '+e.y,pos(x,y,u));s+='<div class="row" style="position:absolute;transform:translate(-50%,-50%);gap:2px;left:'+x+'px;top:'+(y-(groups.length===1?81:58))+'px">'+people.slice(0,3).map(id=>btn('person:'+id,av(id,groups.length===1?(who?70:43):33,storyYear[k]??+e.y),'',P[id].name)).join('')+(people.length>3?btn('event:'+k,'+'+(people.length-3),'smallbtn'):'')+'</div>'})
+ points.forEach(([x,y],i)=>{let k=a[i],e=E[k];spots[k]=[x,y];let people=who?[who]:[...e.c].sort((a,b)=>(P[b].f==k)-(P[a].f==k));s+=btn('event:'+k,'<em>'+(mode==1?e.y:e.date)+'</em><i></i><span class="cap"><b class="t1">'+film(e.f)+'</b>'+subcap(e.name,e.y)+'</span>','point '+(k==focus?'sel':''),film(e.f)+' — '+e.name+' · '+e.y,pos(x,y,u));s+='<div class="row" style="position:absolute;transform:translate(-50%,-50%);gap:2px;left:'+x+'px;top:'+(y-(groups.length===1?81:58))+'px">'+people.slice(0,3).map(id=>btn('person:'+id,av(id,groups.length===1?(who?70:43):33,storyYear[k]??+e.y),'',P[id].name)).join('')+(people.length>3?btn('event:'+k,'+'+(people.length-3),'smallbtn'):'')+'</div>'})
  }
  $('#world').insertAdjacentHTML('beforeend',s);
  miniMap()
@@ -165,7 +166,7 @@ function detail(){
 function miniMap(){ let minimap=document.createElement('div');minimap.className='mini';minimap.innerHTML=keys(spots).map(k=>'<i style="'+tone(E[k].u)+';left:'+spots[k][0]*100/WW+'%;top:'+spots[k][1]*100/HH+'%"></i>').join('')+'<b></b>';$('#viewport').append(minimap);minimap.onclick=ev=>{let b=minimap.getBoundingClientRect();tx=W*.5-(ev.clientX-b.left)/b.width*WW*zoom;ty=H*.5-(ev.clientY-b.top)/b.height*HH*zoom;transform()}
 }
 function transform(){if(!$('#world'))return;tx=WW*zoom<=W?(W-WW*zoom)/2:clamp(tx,W-WW*zoom,0);ty=HH*zoom<=H?(H-HH*zoom)/2:clamp(ty,H-HH*zoom,0);$('#world').style.transform='translate('+tx+'px,'+ty+'px) scale('+zoom+')';$('#pct').textContent=Math.round(zoom*100)+'%';if($('.mini b'))$('.mini b').style.cssText='left:'+Math.max(0,-tx*100/(WW*zoom))+'%;top:'+Math.max(0,-ty*100/(HH*zoom))+'%;width:'+Math.min(100,W*100/(WW*zoom))+'%;height:'+Math.min(100,H*100/(HH*zoom))+'%'}
-function scaleAt(n,x=W/2,y=H/2){n=clamp(n,Math.min(.68,W/WW,H/HH),3.5);tx=x-(x-tx)*n/zoom;ty=y-(y-ty)*n/zoom;zoom=n;transform()}
+function scaleAt(n,x=W/2,y=H/2){n=clamp(n,Math.max(.35,Math.min(.68,W/WW,H/HH)),3.5);tx=x-(x-tx)*n/zoom;ty=y-(y-ty)*n/zoom;zoom=n;transform()}
 let dragged=false;
 function gestures(v){
  const pts=new Map(),dist=()=>{let [a,b]=values(Object.fromEntries(pts));return Math.hypot(a[0]-b[0],a[1]-b[1])};
@@ -178,7 +179,7 @@ function gestures(v){
  v.onmouseout=e=>{if(e.target.closest('.node'))all('.dim').forEach(b=>b.classList.remove('dim'))}
 }
 const shows=split('wv fa l1 wi he ms l2'),phaseOf=k=>{if(['X','O','S'].includes(E[k].u)&&!['nw','dw'].includes(k))return 'Khác';return F.indexOf(k)<=F.indexOf('av')?'1':F.indexOf(k)<=F.indexOf('am')?'2':F.indexOf(k)<=F.indexOf('ff')?'3':F.indexOf(k)<=F.indexOf('wf')?'4':F.indexOf(k)<=F.indexOf('tb')?'5':'6'};
-const sel=(id,options,v)=>'<select aria-label="'+options[0][1]+'" id="'+id+'">'+options.map(([k,n])=>'<option value="'+k+'" '+(v==k?'selected':'')+'>'+n+'</option>').join('')+'</select>',opts=[['','Mọi tuyến'],...keys(U).map(k=>[k,U[k][0]])],sections=(list,fn)=>list.map(fn).join(''),line=(key,h,d='',v='',color='')=>btn(key,v+'<div class="grow"><b>'+h+'</b>'+sub(d)+'</div>'+I('right'),'lineitem','',color),eline=k=>line('event:'+k,film(E[k].f),E[k].name+' · '+E[k].date,'<b style="color:var(--a)">'+year(k)+'</b>',tone(E[k].u)),dur=m=>(Math.floor(m/60)?Math.floor(m/60)+' giờ ':'')+(m%60?m%60+' phút':''),poster=k=>img(k,'cover',film(k)),watched=k=>btn('seen:'+k,I(seen[k]?'check':'plus')+(seen[k]?'Đã xem':'Đánh dấu đã xem'),'btn check '+(seen[k]?'on':'')),castline=k=>line('person:'+k,P[k].name,P[k].real+' · '+U[P[k].u][0],av(k),tone(P[k].u));
+const sel=(id,options,v)=>'<select aria-label="'+options[0][1]+'" id="'+id+'">'+options.map(([k,n])=>'<option value="'+k+'" '+(v==k?'selected':'')+'>'+n+'</option>').join('')+'</select>',opts=[['','Mọi tuyến'],...keys(U).map(k=>[k,U[k][0]])],sections=(list,fn)=>list.map(fn).join(''),line=(key,h,d='',v='',color='')=>btn(key,v+'<div class="grow"><b>'+h+'</b>'+sub(d)+'</div>'+I('right'),'lineitem','',color),eline=k=>line('event:'+k,film(E[k].f),E[k].name+' · '+E[k].date,'<b style="color:var(--a)">'+year(k)+'</b>',tone(E[k].u)),dur=m=>[Math.floor(m/60)&&Math.floor(m/60)+' giờ',m%60&&m%60+' phút'].filter(Boolean).join(' ')||'0 phút',poster=k=>img(k,'cover',film(k)),watched=k=>btn('seen:'+k,I(seen[k]?'check':'plus')+(seen[k]?'Đã xem':'Đánh dấu đã xem'),'btn check '+(seen[k]?'on':''),'','','aria-pressed="'+!!seen[k]+'"'),castline=k=>line('person:'+k,P[k].name,P[k].real+' · '+U[P[k].u][0],av(k),tone(P[k].u));
 const sourceLinks={
  disney:['Disney Movies','https://movies.disney.com/avengers-doomsday'],encore:['Tuổi Trẻ News · Endgame tái chiếu','https://news.tuoitre.vn/avengers-endgame-returns-to-vietnam-cinemas-with-new-footage-ahead-of-doomsday-103260904201853547.htm'],hall:['Disney · Comic-Con','https://thewaltdisneycompany.com/news/marvel-studios-comic-con-2026/'],ew:['GamesRadar · Giải thích kết phim','https://www.gamesradar.com/entertainment/marvel-movies/avengers-doomsday-ending-explained/'],deaths:['Variety · Nhân vật qua đời','https://variety.com/lists/avengers-doomsday-cast-deaths-thor-ant-man/'],fandom:['MCU Wiki (Fandom) · Avengers: Doomsday','https://marvelcinematicuniverse.fandom.com/wiki/Avengers:_Doomsday'],wrap:['Tom’s Guide · Diễn biến và cảnh hậu danh đề','https://www.tomsguide.com/entertainment/movies/avengers-doomsday-ending-and-post-credits-scene-explained-what-it-means-for-secret-wars'],bio:['Marvel Database · Victor von Doom','https://marvel.fandom.com/wiki/Victor_von_Doom_(Earth-616)'],comic:['Doctor Doom · Tài liệu đối chiếu','https://en.wikipedia.org/wiki/Doctor_Doom'],wars:['Secret Wars (2015)','https://en.wikipedia.org/wiki/Secret_Wars_(2015_comic_book)'],visitor:['EW · Franklin','https://ew.com/the-fantastic-four-first-steps-post-credits-scene-explained-11778070'],ship:['EW · Con tàu','https://ew.com/thunderbolts-post-credits-scene-avengers-doomsday-explained-11725457'],fs:['Disney · First Steps','https://thewaltdisneycompany.com/news/fantastic-four-first-steps-cast/'],df:['EW · Lịch sử X-Men','https://ew.com/movies/2019/06/06/x-men-timeline-explained/'],l2:['EW · Loki','https://ew.com/tv/loki-season-2-finale-explained/'],mm:['TheWrap · Illuminati','https://www.thewrap.com/doctor-strange-2-illuminati-characters-reed-richards/']};
 const refs=ids=>'<div class="source">'+ids.map(i=>link(...sourceLinks[i])).join(' ')+'</div>';
@@ -209,7 +210,7 @@ function filmsPage(){
 const phaseOptions=[['','Mọi giai đoạn'],...split('1 2 3 4 5 6 Khác').map(x=>[x,x=='Khác'?'Ngoài MCU':'MCU · Giai đoạn '+x])];
 function filmResults(){
  let a=F.filter(i=>(E[i].w?E[i].w<=watch+1:watch===2)&&match(film(i)+' '+filmOrig(i)+' '+year(i),watchq)&&(!wu||E[i].u==wu)&&(!wt||shows.includes(i)==(wt=='series'))&&(!wp||phaseOf(i)==wp)),left=a.filter(i=>!seen[i]),done=a.length-left.length;
- $('#progress').innerHTML=col(row('<b>'+done+' / '+a.length+' đã xem</b>'+sub('Còn '+(left.length?'khoảng '+dur(left.reduce((s,k)=>s+db.films[k][1],0)):'0 phút')+' · Thời lượng loạt phim là ước tính.'),btn('unseen',I(notSeen?'check':'filter')+'Chỉ hiện chưa xem','chip '+(notSeen?'on':'')))+'<div class="track"><div style="width:'+(100*done/(a.length||1))+'%"></div></div>','dense');
+ $('#progress').innerHTML=col(row('<b>'+done+' / '+a.length+' đã xem</b>'+sub('Còn '+(left.length?'khoảng '+dur(left.reduce((s,k)=>s+db.films[k][1],0)):'0 phút')+' · Thời lượng loạt phim là ước tính.'),btn('unseen',I(notSeen?'check':'filter')+'Chỉ hiện chưa xem','chip '+(notSeen?'on':''),'','','aria-pressed="'+notSeen+'"'))+'<div class="track"><div style="width:'+(100*done/(a.length||1))+'%"></div></div>','dense');
  $('#posters').innerHTML=(notSeen?left:a).map(i=>'<div class="poster">'+btn('event:'+i,poster(i)+'<b>'+film(i)+'</b>'+(filmOrig(i)!==film(i)?sub(filmOrig(i)):'')+sub(year(i)+' · '+(shows.includes(i)?'≈ ':'')+dur(db.films[i][1])),'col dense','Mở '+film(i),'text-align:left')+(TRAILERS[i]?btn('trailer:'+i,I('play')+'Xem trailer','btn trailer'):'')+watched(i)+'</div>').join('')||empty
 }
 const thematic={dd:['mm','eg','ma'],fs:['mm','f05','f15'],nw:['wi','l1'],ma:['mm','dw'],df:['eg'],l2:['mm'],visitor:['ship'],dw:['l2'],lg:['df'],qu:['l1'],av:['x1'],x1:['xf'],ff:['mm'],nd:['x1'],tb:['bn']};
@@ -217,12 +218,12 @@ function connectionPage(){
  let e=E[conn],related=uniq([...(thematic[conn]||[]),...keys(thematic).filter(i=>thematic[i].includes(conn))]).filter(available);
  const edge=(k,back)=>btn('conn:'+k,tag(year(k)+' · '+U[E[k].u][0])+'<h3>'+E[k].name+'</h3>'+muted(back?E[k].after:E[k].why),'card col','','text-align:left;'+tone(E[k].u));
  const side=(a,b)=>col(tag(b?'Điều gì dẫn tới đây?':'Điều gì xảy ra sau đó?')+(a.length?a.map(k=>edge(k,b)).join(''):muted(b?'Điểm khởi đầu trong phạm vi đã chọn.':'Không có mốc tiếp theo ở mức tiết lộ này.')),'dense');
- page.innerHTML=frame('Sự kiện','Nguyên nhân và hệ quả','<div class="row wrap">'+sel('conn',ids().map(k=>[k,year(k)+' · '+E[k].name]),conn)+btn('conn:dd','Về Doomsday','chip')+'</div><div class="graph">'+side(e.r.filter(available),true)+'<div class="arr">'+I('next')+'</div>'+col(tag(e.date)+'<h2>'+e.name+'</h2><p>'+e.why+'</p>'+note('Hệ quả',e.after)+btn('event:'+conn,'Đọc hồ sơ '+I('out')),'card mid')+'<div class="arr">'+I('next')+'</div>'+side(children(conn),false)+'</div>'+(related.length?section('Liên hệ chủ đề',muted('Các mốc để so sánh. Chưa có căn cứ coi đây là quan hệ nhân quả trực tiếp.')+'<div class="row wrap" style="margin-top:10px">'+related.map(k=>btn('conn:'+k,E[k].name,'chip','','border-style:dashed')).join('')+'</div>'):'')+muted('Mũi tên chỉ tiền đề hoặc diễn biến tiếp nối. Chọn một thẻ hai bên để đưa mốc đó vào giữa và tiếp tục lần theo câu chuyện.'),btn('road',I('map')+'Bản đồ rút gọn'))
+ page.innerHTML=frame('Sự kiện','Nguyên nhân và hệ quả','<div class="row wrap">'+sel('conn',ids().map(k=>[k,year(k)+' · '+E[k].name]),conn)+(conn!=='dd'?btn('conn:dd','Về Doomsday','chip'):'')+'</div><div class="graph">'+side(e.r.filter(available),true)+'<div class="arr">'+I('next')+'</div>'+col(tag(e.date)+'<h2>'+e.name+'</h2><p>'+e.why+'</p>'+note('Hệ quả',e.after)+btn('event:'+conn,'Đọc hồ sơ '+I('out')),'card mid')+'<div class="arr">'+I('next')+'</div>'+side(children(conn),false)+'</div>'+(related.length?section('Liên hệ chủ đề',muted('Các mốc để so sánh. Chưa có căn cứ coi đây là quan hệ nhân quả trực tiếp.')+'<div class="row wrap" style="margin-top:10px">'+related.map(k=>btn('conn:'+k,E[k].name,'chip','','border-style:dashed')).join('')+'</div>'):'')+muted('Mũi tên chỉ tiền đề hoặc diễn biến tiếp nối. Chọn một thẻ hai bên để đưa mốc đó vào giữa và tiếp tục lần theo câu chuyện.'),btn('road',I('map')+'Bản đồ rút gọn'))
 }
 function doomNet(){
  const items=spoiler==2?['steve','variant','peggy','thor','reed','wanda']:['sue','franklin','reed','doom05','doom15','tony'],labels=spoiler==2?['Steve','Loki','Peggy','Thor','Reed','Wanda']:['Sue','Franklin','Reed','Doom 2005','Doom 2015','Tony Stark'];
- const xy=[[15,18],[50,12],[85,18],[15,73],[50,82],[85,73]];
- return '<div class="orb"><svg viewBox="0 0 100 100" preserveAspectRatio="none">'+xy.map(([x,y],i)=>'<path d="M50 44L'+x+' '+y+'" stroke="#7afec5" opacity=".58" stroke-width=".45" '+(i>=3&&! (spoiler==2)?'stroke-dasharray="1 1"':'')+'/>').join('')+'</svg>'+items.map((k,i)=>btn('person:'+k,av(k)+'<span class="cap">'+labels[i]+'</span>','node',P[k].name,'left:'+xy[i][0]+'%;top:'+xy[i][1]+'%')).join('')+btn('compare:doom',av('doom')+'<span class="cap">Doom</span>','node center','Victor von Doom','left:50%;top:44%')+'</div>'
+ const xy=[[15,18],[50,9],[85,18],[15,75],[50,84],[85,75]];
+ return '<div class="orb"><svg viewBox="0 0 100 100" preserveAspectRatio="none">'+xy.map(([x,y],i)=>'<path d="M50 46L'+x+' '+y+'" stroke="#7afec5" opacity=".58" stroke-width=".45" '+(i>=3&&!(spoiler==2)?'stroke-dasharray="1 1"':'')+'/>').join('')+'</svg>'+items.map((k,i)=>btn('person:'+k,av(k)+'<span class="cap">'+labels[i]+'</span>','node',P[k].name,'left:'+xy[i][0]+'%;top:'+xy[i][1]+'%')).join('')+btn('compare:doom',av('doom')+'<span class="cap">Doom</span>','node center','Victor von Doom','left:50%;top:46%')+'</div>'
 }
 function doomView(){
  let s='<div class="banner" style="--im:url('+imgSrc('doom')+')"><div>'+tag('Victor von Doom')+'<h2>DOCTOR<br>DOOM</h2></div></div>'+tabs('dtab',['Điện ảnh','Truyện tranh','Doomsday'],dtab);
@@ -232,62 +233,118 @@ function doomView(){
  return s
 }
 function filters(){
- return '<h2>Lọc dòng thời gian</h2>'+muted('Lọc theo tác phẩm hoặc chọn bản rút gọn để theo dõi các điểm phân nhánh và hội tụ.')+sel('route',opts,filter)+sel('phase',phaseOptions,phase)+sel('kind',[['','Mọi loại tác phẩm'],['movie','Phim điện ảnh'],['series','Loạt phim']],kind)+btn('toggleRoad',I(road?'check':'map')+'Chỉ giữ đường tới Doomsday','btn '+(road?'primary':''))+muted(subset().length+' mốc phù hợp'+(who?' · Đang theo dõi '+P[who].name:''))+btn('apply','Xem bản đồ','btn primary')+btn('reset','Xóa mọi bộ lọc')
+ return '<h2>Lọc dòng thời gian</h2>'+muted('Lọc theo tác phẩm hoặc chọn bản rút gọn để theo dõi các điểm phân nhánh và hội tụ.')+sel('route',opts,filter)+sel('phase',phaseOptions,phase)+sel('kind',[['','Mọi loại tác phẩm'],['movie','Phim điện ảnh'],['series','Loạt phim']],kind)+btn('toggleRoad',I(road?'check':'map')+'Chỉ giữ đường tới Doomsday','btn '+(road?'primary':''),'','','aria-pressed="'+road+'"')+muted(subset().length+' mốc phù hợp'+(who?' · Đang theo dõi '+P[who].name:''))+btn('apply','Xem bản đồ','btn primary')+btn('clearFilters','Xóa mọi bộ lọc')
 }
-function spPanel(){return '<div class="warnbox"><span class="qmark big">!</span><h2>Cảnh báo tiết lộ nội dung</h2></div><p>Phần tiếp theo kể các diễn biến sau Avengers: Doomsday: động cơ của Doom, các bước ngoặt và kết phim. Nếu chưa xem phim, Bạn nên dừng lại ở đây.</p><div class="row wrap">'+btn('spoiler:2','Tôi hiểu, xem tiếp','btn primary')+btn('back','Để sau','btn')+'</div>'+muted('Khi tải lại trang, nội dung tiết lộ sẽ được ẩn lại.')}
+function spPanel(){
+ const desc=[['Ẩn tiết lộ','Chỉ hiện các phim trước Doomsday và tóm tắt chính thức.'],['Xem trước','Mở thêm trích đoạn chính thức chiếu kèm đợt tái chiếu Endgame (không lộ kết phim).'],['Toàn bộ','Mở đầy đủ diễn biến, động cơ của Doom, các bước ngoặt và kết phim Avengers: Doomsday.']];
+ return '<div class="warnbox"><span class="qmark big">'+(spoiler==2?'✓':'!')+'</span><h2>Cảnh báo tiết lộ nội dung</h2></div><p>Phần tiếp theo kể các diễn biến sau Avengers: Doomsday: động cơ của Doom, các bước ngoặt và kết phim. Nếu chưa xem phim, bạn nên dừng lại ở đây.</p><div class="col dense">'+desc.map(([t,d],i)=>btn('spoiler:'+i,'<div class="grow"><b>'+t+'</b>'+sub(d)+'</div>'+(spoiler==i?I('check'):I('right')),'lineitem'+(spoiler==i?' on':''),'',tone(i==2?'D':i==1?'T':'A'),'aria-pressed="'+(spoiler==i)+'"')).join('')+'</div><div class="row wrap">'+(spoiler<2?btn('spoiler:2','Tôi hiểu, xem tiếp','btn primary'):btn('spoiler:0','Ẩn nội dung tiết lộ','btn'))+btn('back','Để sau','btn')+'</div>'+muted('Bạn có thể đổi lại mức tiết lộ bất cứ lúc nào từ biểu tượng khiên trên thanh đầu trang.')
+}
 function info(){return '<h2>Cách đọc bản đồ</h2>'+note('Tổng quan','Ba tuyến hội tụ vào chuyên đề Doctor Doom. Năm dưới tên là năm ra mắt của phiên bản trên màn ảnh. Khoảng cách giữa các chân dung không biểu thị số năm.')+muted('Chạm biểu tượng nhóm để mở riêng một tuyến. Hình thoi là mốc phim. Vòng lớn hơn biểu thị vai trò nổi bật trong câu chuyện, không phải sức mạnh. Chữ viết tắt thay cho ảnh chưa có.')+section('Hai trình tự',col('<p><b>Năm phát hành</b> xếp các mốc theo thời điểm khán giả biết đến chúng. Kéo bản đồ hoặc chọn trên bản đồ nhỏ để di chuyển.</p><p><b>Cốt truyện</b> xếp theo diễn biến trong từng tuyến. Các nhánh thay đổi lịch sử X-Men được đọc sau bước ngoặt 1973. TVA và những chuyến du hành không có một năm chung. Không đối chiếu năm bằng vị trí dọc giữa các thế giới.</p>'))+section('Phạm vi dữ liệu',muted('Cập nhật 21/12/2026, sau khi phim ra rạp ngày 18/12/2026 · 66 tác phẩm, 111 hồ sơ và 76 mốc khi mở toàn bộ. Mã Earth gắn với trục chính của nhóm. Cỡ S+ đến C biểu thị mức độ liên quan do người biên soạn đánh giá. Các bản phim Fox, các biến thể và tuyến MCU được chú thích riêng. Danh sách xuất hiện chọn những mốc có ý nghĩa, không tính mọi vai khách mời.'))+section('Nguồn và hình ảnh',refs(['disney','hall','df','l2','fs','visitor','ship','mm'])+muted('Bản tra cứu dành cho người hâm mộ. Các đường sáng trên bản rút gọn nối những mốc nên xem cùng nhau. Chúng không khẳng định quan hệ nhân quả hoặc thời điểm va chạm. Ảnh thuộc các chủ sở hữu tương ứng, lấy từ Disney Movies, Wikimedia và TMDB. Tên phim theo tên phát hành tại Việt Nam, kèm tên gốc. Mỗi mốc ghi tác phẩm gốc và nguồn đối chiếu. Các liên kết cần mạng và có thể tiết lộ nội dung.')+'<details class="source"><summary>Danh mục hình minh họa</summary>'+keys(db.credit).filter(i=>db.credit[i]).map(k=>link(db.films[k]?film(k):((values(P).find(p=>db.crop[p.id]?.[0]==k)||{}).name||k),db.credit[k])).join(' ')+'</details>')+muted('Phím tắt · / tìm kiếm · Esc quay lại · + và − thu phóng · phím mũi tên di chuyển.')}
 let sq='';
 function searchResults(){let q=sq.trim(),l=q?values(P).filter(p=>matchP(p,q)).map(p=>castline(p.id)).join('')+ids().filter(k=>match([E[k].name,E[k].date,E[k].y,film(E[k].f),filmOrig(E[k].f),E[k].why,E[k].after].join(' '),q)).map(eline).join(''):muted('Gợi ý')+['doom','variant','reed'].map(castline).join('')+['df','mm','visitor','dd'].map(eline).join('');$('#res').innerHTML=l||empty}
+let inPop=false;
+function syncModalState(){
+ const veilOpen=!veil.hidden,pl=$('#player'),plOpen=!!pl;
+ $('#root').inert=veilOpen||plOpen;
+ if(pl)pl.inert=veilOpen;
+ document.body.style.overflow=(veilOpen||plOpen)?'hidden':'';
+}
+function currentHash(){
+ if(screen.length)return '#'+screen.at(-1);
+ if($('#player'))return '#player';
+ if(tab===1)return chap?'#story:'+(chap+1):'#story';
+ if(tab===2)return '#people';
+ if(tab===3)return conn&&conn!=='dd'?'#events:'+conn:'#events';
+ if(tab===4)return '#trailers';
+ return who?'#follow:'+who:filter?'#universe:'+filter:mode===0?'#overview':mode===2?'#chrono':!road?'#release':'';
+}
+function syncHash(replace=false){
+ if(inPop)return;
+ const h=currentHash(),cur=location.hash==='#'?'':location.hash;
+ if(h===cur)return;
+ const url=location.pathname+location.search+h;
+ if(replace)history.replaceState(null,'',url);else history.pushState(null,'',url);
+}
 function show(key,replace=false){
  let [k,id]=key.split(':'),body='',title='Hồ sơ đa vũ trụ',color='D';
  if(k=='person'&&id=='doom'){k='doom';key='doom'}
  if(k=='event'){if(!available(id))return;body=eventView(id);color=E[id].u;title='Sự kiện'}
- if(k=='person'||k=='compare'){body=profile(id);title='Hồ sơ nhân vật';color=P[id].u}
+ if(k=='person'||k=='compare'){if(!P[id])return;body=profile(id);title='Hồ sơ nhân vật';color=P[id].u}
  if(k=='search'){title='Tìm trong đa vũ trụ';body=input('searchAll','Nhân vật, diễn viên, phim, sự kiện…',sq)+'<div class="col dense" id="res"></div>'}
- if(k=='info')body=info();if(k=='doom'){body=doomView();title='Chuyên đề Doctor Doom'}
- if(k=='shield'){body=spPanel();title='Tiết lộ nội dung'}if(k=='filters')body=filters();
+ if(k=='info'){body=info();title='Cách đọc bản đồ'}if(k=='doom'){body=doomView();title='Chuyên đề Doctor Doom'}
+ if(k=='shield'){body=spPanel();title='Tiết lộ nội dung'}if(k=='filters'){body=filters();title='Lọc dòng thời gian'}
  if(!body)return;
- if(!screen.length){restoreFocus=document.activeElement;document.body.style.overflow='hidden';$('#root').inert=true}
- if(!replace)screen.push(key);
- veil.hidden=false;aside.style.setProperty('--a',U[color][1]);aside.innerHTML='<div class="bar row between">'+(screen.length>1?ic('back','back','Quay lại'):'')+tag(title)+ic('close','x','Đóng')+'</div>'+col(body,'inside');aside.scrollTop=0;aside.focus({preventScroll:true});if(k=='search'){searchResults();$('#searchAll').focus()}
+ if(!screen.length)restoreFocus=document.activeElement;
+ if(!replace)screen.push(key);else if(screen.length)screen[screen.length-1]=key;else screen.push(key);
+ veil.hidden=false;syncModalState();aside.setAttribute('aria-label',title);aside.style.setProperty('--a',U[color][1]);aside.innerHTML='<div class="bar row between">'+(screen.length>1?ic('back','back','Quay lại'):'')+tag(title)+ic('close','x','Đóng')+'</div>'+col(body,'inside');aside.scrollTop=0;aside.focus({preventScroll:true});if(k=='search'){searchResults();$('#searchAll').focus()}
+ syncHash(replace);
 }
-function closePane(){veil.hidden=true;screen=[];aside.innerHTML='';document.body.style.overflow='';$('#root').inert=false;if(restoreFocus?.isConnected)restoreFocus.focus({preventScroll:true})}
+function closePane(){if(veil.hidden&&!screen.length)return;veil.hidden=true;screen=[];aside.innerHTML='';syncModalState();if(restoreFocus?.isConnected)restoreFocus.focus({preventScroll:true});syncHash(false)}
 function back(){screen.pop();if(screen.length)show(screen.at(-1),true);else closePane()}
 function draw(top=true){header();[mapPage,storyPage,peoplePage,connectionPage,filmsPage][tab]();if(top)window.scrollTo(0,0)}
 function clearMap(){mode=0;kind=phase=filter=who=focus='';road=false;zoom=1;tx=ty=0}
-function openMap(type,id=''){closePane();clearMap();tab=0;mode=1;if(type=='reset'||type=='road')road=true;if(type=='overview')mode=0;if(type=='follow')who=id;if(type=='universe')filter=id;if(type=='locate'){filter=E[id].u;focus=id}draw()}
+function openMap(type,id=''){closePane();clearMap();tab=0;mode=1;if(type=='reset'||type=='road')road=true;if(type=='overview')mode=0;if(type=='follow')who=id;if(type=='universe')filter=id;if(type=='locate'){filter=E[id].u;focus=id}draw();syncHash(false)}
 let hideNote;
 function toast(t){let n=$('#note');n.textContent=t;n.hidden=false;clearTimeout(hideNote);hideNote=setTimeout(()=>n.hidden=true,2700)}
 async function action(key){
  const [k,id]=key.split(':'),i=+id;
  if(['doom','person','event','info','shield','filters','compare','search'].includes(k)){if(k=='search')sq='';if(k=='doom'||id=='doom')dtab=0;show(key);return}
  if(k=='player'){closePane();return player()}if(k=='close')return closePane();if(k=='back')return back();
- if(k=='nav'){closePane();if(i===0){clearMap();mode=1;road=true}tab=i;draw();return}
+ if(k=='nav'){closePane();if(i===0){clearMap();mode=1;road=true}tab=i;draw();syncHash(false);return}
  if(k=='trailer'){openTrailer(id,film(id));return}
  if(k=='dtab'){dtab=i;show('doom',true);return}
  if(k=='spoiler'){
- spoiler=i;if(!available(conn))conn='dd';screen=screen.filter(s=>!s.startsWith('event:')||available(s.split(':')[1]));draw(false);back();toast(i?'Đã mở nội dung sau Doomsday':'Đã ẩn nội dung sau Doomsday');return}
- if(k=='mode'||k=='view'){if(k=='view'&&i===0)return openMap('road');const m=k=='view'?i-1:i;if(!m)clearMap();mode=m;road=false;zoom=1;tx=ty=0;mapPage();return}
- if(k=='toggleRoad'){road=!road;show('filters',true);return}
- if(k=='apply'){closePane();mode=mode||1;zoom=1;tx=ty=0;mapPage();return}
+ spoiler=i;if(!available(conn))conn='dd';screen=screen.filter(s=>!s.startsWith('event:')||available(s.split(':')[1]));draw(false);back();toast(i==2?'Đã mở toàn bộ nội dung sau Doomsday':i==1?'Đã mở mức Xem trước (trích đoạn chính thức)':'Đã ẩn nội dung sau Doomsday');return}
+ if(k=='mode'||k=='view'){if(k=='view'&&i===0)return openMap('road');const m=k=='view'?i-1:i;if(!m)clearMap();mode=m;road=false;zoom=1;tx=ty=0;mapPage();syncHash(true);return}
+ if(k=='toggleRoad'){road=!road;if(!tab)mapPage();show('filters',true);return}
+ if(k=='clearFilters'){filter=phase=kind=who=focus='';road=true;mode=1;zoom=1;tx=ty=0;if(!tab)mapPage();show('filters',true);toast('Đã đặt lại mọi bộ lọc');return}
+ if(k=='apply'){closePane();mode=mode||1;zoom=1;tx=ty=0;mapPage();syncHash(true);return}
  if(['reset','road','overview','follow','universe','locate'].includes(k))return openMap(k,id);
  if(k=='in'||k=='out')return scaleAt(zoom*(k=='in'?1.3:1/1.3));
- if(k=='fit'){tx=ty=0;zoom=zoom==Math.min(W/WW,H/HH)?1:Math.min(W/WW,H/HH);transform();return}
+ if(k=='zoom100')return scaleAt(1);
+ if(k=='fit'){const fitAll=Math.min(W/WW,H/HH),target=fitAll<.36?clamp((H-16)/HH,.45,1):fitAll;if(Math.abs(zoom-target)<.02){zoom=1;tx=ty=0}else{zoom=target;tx=fitAll<.36?0:(W-WW*zoom)/2;ty=(H-HH*zoom)/2}transform();return}
  if(k=='full'){try{document.fullscreenElement?await document.exitFullscreen():await document.documentElement.requestFullscreen()}catch{toast('Trình duyệt này không hỗ trợ toàn màn hình.')}return}
- if(k=='conn'){closePane();tab=3;conn=id;draw();return}
- if(k=='chapter'||k=='read'){if(k=='chapter')chap=i;else read=i;storyPage();window.scrollTo(0,0);return}
+ if(k=='conn'){closePane();tab=3;conn=id;draw();syncHash(false);return}
+ if(k=='chapter'||k=='read'){if(k=='chapter')chap=i;else read=i;storyPage();window.scrollTo(0,0);syncHash(k=='read');return}
  if(k=='watch'){watch=i;filmsPage();return}if(k=='unseen'){notSeen=!notSeen;filmResults();return}
  if(k=='seen'){seen[id]=!seen[id];try{localStorage.setItem('avengers-watch-v2',JSON.stringify(seen))}catch{toast('Tiến độ chỉ được lưu trong phiên này.')}if(tab===4)filmResults();if(screen.length){let y=aside.scrollTop;show(screen.at(-1),true);aside.scrollTop=y}return}
 }
 document.addEventListener('click',e=>{if(e.target===veil)return closePane();let el=e.target.closest('[data-k]');if(el)action(el.dataset.k)});
 document.addEventListener('input',e=>{let {id,value:v}=e.target;if(id=='searchAll'){sq=v;searchResults()}if(id=='pquery'){search=v;peopleResults()}if(id=='filmq'){watchq=v;filmResults()}});
-document.addEventListener('change',e=>{let {id,value:v}=e.target;switch(id){case'pu':univ=v;return peopleResults();case'tier':tier=v;return peopleResults();case'route':filter=v;who='';break;case'phase':phase=v;break;case'kind':kind=v;break;case'conn':conn=v;return connectionPage();case'wu':wu=v;return filmResults();case'wt':wt=v;return filmResults();case'wp':wp=v;return filmResults();default:return}show('filters',true)});
+document.addEventListener('change',e=>{let {id,value:v}=e.target;switch(id){case'pu':univ=v;return peopleResults();case'tier':tier=v;return peopleResults();case'route':filter=v;who='';break;case'phase':phase=v;break;case'kind':kind=v;break;case'conn':conn=v;connectionPage();syncHash(false);return;case'wu':wu=v;return filmResults();case'wt':wt=v;return filmResults();case'wp':wp=v;return filmResults();default:return}if(!tab)mapPage();show('filters',true)});
 document.addEventListener('keydown',e=>{if(e.key=='Escape'&&screen.length){e.preventDefault();back();return}if(e.target.matches('input,select'))return;if(e.key=='/'){e.preventDefault();action('search')}if(screen.length||tab)return;
  let steps={ArrowDown:[0,-110],ArrowUp:[0,110],ArrowLeft:[110,0],ArrowRight:[-110]};if(steps[e.key]){e.preventDefault();tx+=steps[e.key][0];ty+=steps[e.key][1]||0;transform()}if('+-='.includes(e.key)&&!e.ctrlKey&&!e.metaKey)action(e.key=='-'?'out':'in')});
 let renderTimer;window.addEventListener('resize',()=>{clearTimeout(renderTimer);renderTimer=setTimeout(()=>{stars();if(!tab)mapPage()},110)});
 stars();draw();
 
-function player(){hover.hidden=true;openPlayer({card:personCard,spoiler:()=>spoiler,setSpoiler:n=>{spoiler=n;if(!available(conn))conn='dd';header()},open:key=>{if(key.startsWith('person:')&&key.endsWith(':doom')){dtab=0}show(key)}})}
+function player(){hover.hidden=true;openPlayer({card:personCard,spoiler:()=>spoiler,setSpoiler:n=>{spoiler=n;if(!available(conn))conn='dd';header()},open:key=>{if(key.startsWith('person:')&&key.endsWith(':doom')){dtab=0}show(key)},syncModal:syncModalState,onClose:()=>syncHash(false)});syncHash(false)}
+function applyHash(){
+ inPop=true;
+ try{
+  const raw=decodeURIComponent(location.hash.slice(1));
+  if(!raw){closePlayer();closePane();clearMap();tab=0;mode=1;road=true;draw();return}
+  if(raw==='player'){closePane();if(!$('#player'))player();return}
+  const [k,id='']=raw.split(':');
+  if(['doom','person','event','info','shield','filters','compare','search'].includes(k)){
+   if((k==='person'||k==='compare')&&!P[id])return;
+   if(k==='event'&&!available(id))return;
+   if(screen.length>1&&screen.at(-2)===raw){screen.pop();show(raw,true)}
+   else{screen=[];show(raw)}
+   return;
+  }
+  closePlayer();closePane();
+  if(k==='story'){tab=1;chap=clamp((+id||1)-1,0,db.story.length-1);draw()}
+  else if(k==='people'){tab=2;draw()}
+  else if(k==='events'){tab=3;conn=available(id)?id:'dd';draw()}
+  else if(k==='trailers'){tab=4;draw()}
+  else if(k==='overview')openMap('overview');
+  else if(k==='release'){clearMap();tab=0;mode=1;road=false;draw()}
+  else if(k==='chrono'){clearMap();tab=0;mode=2;road=false;draw()}
+  else if(k==='follow'&&P[id])openMap('follow',id);
+  else if(k==='universe'&&U[id])openMap('universe',id);
+ }finally{inPop=false}
+}
+window.addEventListener('popstate',()=>{if(closeTrailer())return;applyHash()});
 /* Thẻ xem nhanh khi rê chuột vào chân dung nhân vật. */
 const hover=document.createElement('div');hover.id='hovercard';hover.hidden=true;hover.setAttribute('role','tooltip');document.body.append(hover);
 const doomCard=[{bio:'Victor von Doom của Earth-828, thiên tài khoa học ngang Reed Richards. Lần đầu xuất hiện ở cảnh giữa danh đề Bộ Tứ Siêu Đẳng: Bước Đi Đầu Tiên (2025): ông ngồi bên bé Franklin, tay cầm chiếc mặt nạ kim loại.',power:'Theo truyện tranh: khoa học, bộ giáp và phép thuật. Phim chỉ tiết lộ nguồn sức mạnh của ông trong Doomsday (mở mức tiết lộ Toàn bộ).'},{bio:'Victor von Doom của Earth-828, từng cùng Reed chế tạo pháo plasma. Ông đổ lỗi cho Steve về vụ nổ đã giết vợ con mình là Valeria và Malachi, rồi muốn tự tay định đoạt mọi thế giới.',power:'Trí tuệ và bộ giáp; pháo plasma cùng Reed chế tạo (ông giữ một trong hai chìa khóa); Trái tim Thế giới lấy được sau khi giết Loki. Dùng James làm vật hiến tế, ông hợp nhất Earth-616 và Earth-828 thành Battleworld.'}];
@@ -305,4 +362,4 @@ document.addEventListener('pointermove',e=>{
  if(key!==hoverKey){hoverKey=key;hover.style.setProperty('--a',U[P[el.dataset.who].u][1]);hover.innerHTML=personCard(el.dataset.who,el.dataset.when?+el.dataset.when:undefined);hover.hidden=false}
  placeCard(e.clientX,e.clientY)},{passive:true});
 document.addEventListener('pointerdown',()=>{hover.hidden=true;hoverKey=''},true);
-if(new URLSearchParams(location.search).has('play'))player();
+if(new URLSearchParams(location.search).has('play'))player();else if(location.hash.length>1)applyHash();
