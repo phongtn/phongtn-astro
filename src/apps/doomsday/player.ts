@@ -532,7 +532,7 @@ export function openPlayer(host: Host): void {
 				ctx.fillRect(x - 10, RULER, 20, H - RULER);
 				ctx.fillStyle = GOLD;
 				ctx.fillRect(x - 0.75, RULER, 1.5, H - RULER);
-				const y = RULER + 36;
+				const y = RULER + 44;
 				shiftIcon(x, y, sh.kind, age, now);
 				const box = tagLabel(sh.label.toUpperCase(), x + 12, y);
 				marks.push(shiftMark(sh, e, x - 9, y - 9, 18 + (box ? box[2] + 4 : 0), 18));
@@ -684,21 +684,81 @@ export function openPlayer(host: Host): void {
 			ctx.font = `800 ${headH < 18 ? 11 : 12}px "Roboto Condensed", sans-serif`;
 			lanePillRight[lane.id] = 18 + ctx.measureText(lane.name.toUpperCase()).width + 8;
 		}
-		// Event labels, skipping overlaps per lane and sticky lane headers
+		// Event labels. In the lanes they sit right of the marker and stop before the next
+		// one (cut with "…", or left out). The crowded convergence lane alternates its
+		// labels above and below the markers. The open event is drawn last, in full.
+		const labelFont = (e: Ev) =>
+			`${e.key ? 700 : 500} ${headH < 18 ? 10 : 11}px "Roboto Condensed", sans-serif`;
+		const vis = list.filter((e) => seen.has(e.id));
+		const dz = vis.filter((e) => e.lane === "D");
+		const spot = (e: Ev, i: number) => {
+			const ex = X(e.u, c);
+			if (e.lane === "D") {
+				const k = dz.indexOf(e);
+				const x = ex - 6;
+				const after = dz[k + 2];
+				return {
+					x,
+					y: headY("D") + (k % 2 === 0 ? -15 : 14),
+					room: (after ? X(after.u, c) - 16 : W - 4) - x,
+					boxed: true,
+				};
+			}
+			const next = vis.slice(i + 1).find((n) => n.lane === e.lane);
+			const x = ex + 10;
+			return { x, y: headY(e.lane), room: (next ? X(next.u, c) - 12 : W) - x, boxed: false };
+		};
+		const overlaps = (box: [number, number, number, number]) =>
+			endBoxes.some(
+				(b) =>
+					box[0] < b[0] + b[2] &&
+					b[0] < box[0] + box[2] &&
+					box[1] < b[1] + b[3] &&
+					b[1] < box[1] + box[3],
+			);
 		const ends: Record<string, number> = {};
 		ctx.textBaseline = "middle";
-		for (const e of list) {
-			if (!seen.has(e.id)) continue;
-			const x = X(e.u, c) + 10;
-			if (x > W || x < -200) continue;
-			ctx.font = `${e.key ? 700 : 500} ${headH < 18 ? 10 : 11}px "Roboto Condensed", sans-serif`;
-			const label = e.title.toUpperCase();
-			const w = ctx.measureText(label).width;
-			if (x < Math.max(ends[e.lane] ?? -999, lanePillRight[e.lane] ?? 0) + 6) continue;
-			ends[e.lane] = x + w;
+		ctx.textAlign = "left";
+		vis.forEach((e, i) => {
+			if (shown?.id === e.id) return;
+			const { x, y, room, boxed } = spot(e, i);
+			if (x > W || x < -200) return;
+			if (!boxed && x < Math.max(ends[e.lane] ?? -999, lanePillRight[e.lane] ?? 0) + 6) return;
+			ctx.font = labelFont(e);
+			let label = e.title.toUpperCase();
+			let w = ctx.measureText(label).width;
+			if (w > room) {
+				if (room < (boxed ? 36 : 48)) return;
+				while (label.length > 1 && ctx.measureText(`${label}…`).width > room)
+					label = label.slice(0, -1);
+				label = `${label.trimEnd()}…`;
+				w = ctx.measureText(label).width;
+			}
+			if (boxed) {
+				const box: [number, number, number, number] = [x - 3, y - 7, w + 6, 14];
+				if (overlaps(box)) return;
+				endBoxes.push(box);
+				ctx.fillStyle = "rgba(11,18,25,.82)";
+				ctx.fillRect(box[0], box[1], box[2], box[3]);
+			} else ends[e.lane] = x + w;
 			ctx.fillStyle = e.key ? laneColor(e.lane) : "rgba(220,232,242,.7)";
-			ctx.textAlign = "left";
-			ctx.fillText(label, x, headY(e.lane));
+			ctx.fillText(label, x, y);
+		});
+		if (shown && seen.has(shown.id)) {
+			const { x, y } = spot(shown, vis.indexOf(shown));
+			ctx.font = labelFont(shown);
+			const label = shown.title.toUpperCase();
+			const w = ctx.measureText(label).width;
+			const lx = Math.min(x, W - w - 10);
+			if (lx > -w) {
+				ctx.fillStyle = "rgba(11,18,25,.94)";
+				ctx.fillRect(lx - 5, y - 9, w + 10, 18);
+				ctx.strokeStyle = laneColor(shown.lane);
+				ctx.lineWidth = 1;
+				ctx.strokeRect(lx - 5.5, y - 9.5, w + 11, 19);
+				ctx.fillStyle = "#fff";
+				ctx.fillText(label, lx, y);
+			}
 		}
 
 		// Lane names (sticky)
