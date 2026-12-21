@@ -10,5 +10,17 @@
 				}
 			]
 		}
+	],
+	"redirects": [
+		{
+			"source": "/doomsday",
+			"destination": "/Doomsday",
+			"permanent": true
+		},
+		{
+			"source": "/doomsday/",
+			"destination": "/Doomsday",
+			"permanent": true
+		}
 	]
 }
