@@ -7,6 +7,20 @@ import { type Crop, db } from "./db";
 const base = (id: string): Crop => db.crop[id] as Crop;
 
 export const PORTRAITS: Record<string, [number, Crop][]> = {
+	prof: [
+		[0, ["e-prof-1962", 0.5, 0.5, 1]],
+		[1990, ["e-prof-2000", 0.5, 0.5, 1]],
+		[2024, base("prof")],
+	],
+	mag: [
+		[0, ["e-mag-1962", 0.5, 0.5, 1]],
+		[1990, ["e-mag-2000", 0.5, 0.5, 1]],
+		[2024, base("mag")],
+	],
+	wolv: [
+		[0, ["e-wolv-1979", 0.5, 0.5, 1]],
+		[2024, base("wolv")],
+	],
 	variant: [
 		[0, ["e-loki-2012", 0.5, 0.5, 1]],
 		[2024, base("variant")],
