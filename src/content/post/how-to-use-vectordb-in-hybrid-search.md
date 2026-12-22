@@ -13,33 +13,14 @@ Trong các hệ thống kết hợp giữa tìm kiếm ngữ nghĩa (semantic se
 
 Hệ thống định tuyến truy vấn (Hybrid Search Router) sẽ hoạt động như sau:
 
-```
-+-------------------+
-|   User Query      |
-+--------+----------+
-         |
-         v
-+-------------------+
-|   Intent Router   | <-- dùng LLM để xác định mục tiêu: SQL hay Vector
-+--------+----------+
-         |
-   +-----+------+
-   |            |
-   v            v
-+------+    +----------------+
-| SQL  |    | Vector Search  |
-+------+    +----------------+
-   |            |
-   +-----+------+
-         v
-+----------------------+
-| Format with LLM      |
-+----------------------+
-         |
-         v
-+----------------------+
-|  Final Response      |
-+----------------------+
+```mermaid
+flowchart TD
+    Q["User Query"] --> R{"Intent Router (LLM)"}
+    R -->|"Thống kê / Lọc theo field"| SQL["SQL Database"]
+    R -->|"Tìm kiếm ngữ nghĩa"| VEC["Vector Search (pgvector / ChromaDB)"]
+    SQL --> FMT["Format with LLM"]
+    VEC --> FMT
+    FMT --> OUT["Final Response"]
 ```
 
 ---

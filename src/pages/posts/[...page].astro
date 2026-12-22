@@ -2,30 +2,31 @@
 import type { CollectionEntry } from "astro:content";
 import Pagination from "@/components/Paginator.astro";
 import PostPreview from "@/components/blog/PostPreview.astro";
-import { getAllPosts, getUniqueTags, groupPostsByYear } from "@/data/post";
+import { getAllPosts, getUniqueTagsWithCount, groupPostsByYear } from "@/data/post";
 import PageLayout from "@/layouts/Base.astro";
 import { collectionDateSort } from "@/utils/date";
 import type { GetStaticPaths, Page } from "astro";
 import { Icon } from "astro-icon/components";
-import Badge from "@/components/Badge.astro";
+import getReadingTime from "reading-time";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const MAX_POSTS_PER_PAGE = 12;
-	const MAX_TAGS = 20;
+	const MAX_POSTS_PER_PAGE = 15;
+	const MAX_TAGS = 14;
 	const allPosts = await getAllPosts();
-	const uniqueTags = getUniqueTags(allPosts).slice(0, MAX_TAGS);
+	const tagsWithCount = getUniqueTagsWithCount(allPosts).slice(0, MAX_TAGS);
 	return paginate(allPosts.sort(collectionDateSort), {
 		pageSize: MAX_POSTS_PER_PAGE,
-		props: { uniqueTags },
+		props: { tagsWithCount, totalCount: allPosts.length },
 	});
 }) satisfies GetStaticPaths;
 
 interface Props {
 	page: Page<CollectionEntry<"post">>;
-	uniqueTags: string[];
+	tagsWithCount: [string, number][];
+	totalCount: number;
 }
 
-const { page, uniqueTags } = Astro.props;
+const { page, tagsWithCount, totalCount } = Astro.props;
 
 const meta = {
 	description: "Read my collection of posts and the things that interest me",
@@ -47,80 +48,188 @@ const paginationProps = {
 	}),
 };
 
+const readingTimes = new Map<string, string>(
+	page.data.map((p) => [p.id, getReadingTime(p.body ?? "").text]),
+);
+
 const groupedByYear = groupPostsByYear(page.data);
 const descYearKeys = Object.keys(groupedByYear).sort((a, b) => +b - +a);
 ---
 
 <PageLayout meta={meta}>
-	<div class="mb-8 border-b border-color-200 pb-5">
-		<div class="flex items-center gap-2.5">
-			<h1 class="text-[length:var(--text-h1)] font-bold tracking-[-0.02em] text-accent-base">
-				Posts
-			</h1>
-			<a
-				class="inline-flex size-9 items-center justify-center rounded-lg text-accent-two transition-colors hover:bg-color-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
-				href="/rss.xml"
-				target="_blank"
-				rel="noreferrer"
-				aria-label="RSS feed"
-			>
-				<Icon aria-hidden="true" class="size-5" focusable="false" name="mdi:rss" />
-			</a>
-		</div>
-		<p class="mt-2 text-base text-light">
-			Read my collection of posts and the things that interest me.
-		</p>
-	</div>
+	<div class="max-w-3xl">
+		<!-- Editorial Archive Header -->
+		<header class="border-b border-color-200 pb-6">
+			<div class="flex flex-wrap items-center justify-between gap-3">
+				<div class="flex items-center gap-2.5">
+					<h1 class="text-[length:var(--text-h1)] font-bold tracking-[-0.02em] text-accent-base">
+						Posts
+					</h1>
+					<span class="rounded-full bg-color-100 px-2.5 py-0.5 font-mono text-xs font-medium text-lighter tabular-nums">
+						{totalCount}
+					</span>
+					<a
+						class="inline-flex size-9 items-center justify-center rounded-lg text-accent-two transition-colors hover:bg-color-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+						href="/rss.xml"
+						target="_blank"
+						rel="noreferrer"
+						aria-label="RSS feed"
+					>
+						<Icon aria-hidden="true" class="size-5" focusable="false" name="mdi:rss" />
+					</a>
+				</div>
 
-	<div class="grid gap-y-10 lg:grid-cols-[1fr_14rem] lg:gap-x-10">
-		<section aria-label="Blog post list" class="min-w-0">
+				<button
+					id="posts-search-trigger"
+					type="button"
+					class="inline-flex min-h-[38px] items-center gap-2 rounded-lg border border-color-200 bg-color-75 px-3 text-xs font-medium text-light transition-colors hover:border-accent-two/60 hover:text-accent-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+				>
+					<Icon aria-hidden="true" class="size-4" focusable="false" name="hugeicons:search-01" />
+					<span>Search posts</span>
+					<kbd class="hidden rounded border border-color-200 bg-bgColor px-1.5 py-0.5 font-mono text-[11px] text-lighter sm:inline">
+						/
+					</kbd>
+				</button>
+			</div>
+
+			<p class="mt-2.5 text-base leading-relaxed text-light">
+				Read my collection of posts and the things that interest me.
+			</p>
+
+			<!-- Interactive Topic Filter Bar -->
+			{
+				!!tagsWithCount.length && (
+					<div class="mt-5 flex flex-wrap items-center gap-2" role="group" aria-label="Filter posts by topic">
+						<button
+							type="button"
+							data-filter-tag="all"
+							aria-pressed="true"
+							class="post-filter-chip inline-flex min-h-[32px] items-center gap-1 rounded-full border border-accent-base bg-accent-base px-3 py-1 text-xs font-semibold text-bgColor transition-colors"
+						>
+							All
+							<span class="font-mono opacity-80 tabular-nums">{page.data.length}</span>
+						</button>
+						{tagsWithCount.map(([tag, count]) => (
+							<button
+								type="button"
+								data-filter-tag={tag}
+								aria-pressed="false"
+								class="post-filter-chip inline-flex min-h-[32px] items-center gap-1 rounded-full border border-color-200 bg-color-75 px-3 py-1 text-xs font-medium text-light transition-colors hover:border-accent-two/60 hover:text-accent-base"
+							>
+								#{tag}
+								<span class="font-mono text-[11px] text-lighter tabular-nums">{count}</span>
+							</button>
+						))}
+						<a
+							aria-label="View all blog categories"
+							class="ms-auto inline-flex min-h-[32px] items-center px-2 text-xs font-medium text-link hover:underline underline-offset-4"
+							href="/tags/"
+						>
+							All tags →
+						</a>
+					</div>
+				)
+			}
+		</header>
+
+		<!-- Posts List Grouped by Year -->
+		<section aria-label="Blog post list" class="mt-8 space-y-10" id="posts-list-root">
 			{
 				descYearKeys.map((yearKey) => (
-					<div class="mb-8 last:mb-0">
-						<h2 class="mb-3 font-mono text-sm font-semibold uppercase tracking-wider text-lighter">
-							{yearKey}
-						</h2>
-						<ul class="divide-y divide-color-150 text-start">
+					<div class="post-year-group" data-year={yearKey}>
+						<div class="mb-3 flex items-baseline justify-between border-b border-color-150 pb-2">
+							<h2 class="font-mono text-sm font-semibold uppercase tracking-wider text-lighter">
+								{yearKey}
+							</h2>
+							<span class="year-count font-mono text-xs text-lighter tabular-nums">
+								{groupedByYear[yearKey]?.length} posts
+							</span>
+						</div>
+						<ul class="space-y-1 text-start" role="list">
 							{groupedByYear[yearKey]?.map((p) => (
-								<li>
-									<PostPreview as="h3" post={p} withDesc={true} />
+								<li class="post-item" data-tags={(p.data.tags ?? []).join(",")}>
+									<PostPreview
+										as="h3"
+										post={p}
+										readingTime={readingTimes.get(p.id)}
+										withDesc={true}
+									/>
 								</li>
 							))}
 						</ul>
 					</div>
 				))
 			}
-		</section>
-		{
-			!!uniqueTags.length && (
-				<aside class="lg:border-l lg:border-color-200 lg:pl-6">
-					<h2 class="mb-3 text-xs font-semibold uppercase tracking-wider text-lighter">
-						Tags
-					</h2>
-					<ul class="flex flex-wrap gap-2">
-						{uniqueTags.map((tag) => (
-							<li>
-								<a aria-label={`View all posts with the tag: ${tag}`} href={`/tags/${tag}`}>
-									<Badge variant="muted" title={tag} />
-								</a>
-							</li>
-						))}
-					</ul>
-					<div class="mt-4">
-						<a
-							aria-label="View all blog categories"
-							class="text-sm font-medium text-accent-base hover:text-accent-two hover:underline underline-offset-4"
-							href="/tags/"
-						>
-							View all →
-						</a>
-					</div>
-				</aside>
-			)
-		}
-	</div>
 
-	<div class="mt-8">
-		<Pagination {...paginationProps} />
+			<p id="posts-empty-state" class="hidden py-8 text-center text-sm text-light">
+				No posts match this tag on the current page.{" "}
+				<a class="text-link underline underline-offset-4" href="/tags/">
+					Browse all tags →
+				</a>
+			</p>
+		</section>
+
+		<div class="mt-10">
+			<Pagination {...paginationProps} />
+		</div>
 	</div>
 </PageLayout>
+
+<script>
+	document.addEventListener("DOMContentLoaded", () => {
+		// Connect Search button to existing Pagefind modal
+		const searchTrigger = document.getElementById("posts-search-trigger");
+		searchTrigger?.addEventListener("click", () => {
+			const headerSearchBtn = document.querySelector<HTMLButtonElement>(
+				"#search button[data-open-modal]",
+			);
+			headerSearchBtn?.click();
+		});
+
+		// Progressive client-side topic filter
+		const chips = document.querySelectorAll<HTMLButtonElement>(".post-filter-chip");
+		const yearGroups = document.querySelectorAll<HTMLElement>(".post-year-group");
+		const emptyState = document.getElementById("posts-empty-state");
+
+		const setActiveChip = (activeTag: string) => {
+			chips.forEach((chip) => {
+				const isSelected = chip.dataset.filterTag === activeTag;
+				chip.setAttribute("aria-pressed", String(isSelected));
+				if (isSelected) {
+					chip.className =
+						"post-filter-chip inline-flex min-h-[32px] items-center gap-1 rounded-full border border-accent-base bg-accent-base px-3 py-1 text-xs font-semibold text-bgColor transition-colors";
+				} else {
+					chip.className =
+						"post-filter-chip inline-flex min-h-[32px] items-center gap-1 rounded-full border border-color-200 bg-color-75 px-3 py-1 text-xs font-medium text-light transition-colors hover:border-accent-two/60 hover:text-accent-base";
+				}
+			});
+		};
+
+		chips.forEach((chip) => {
+			chip.addEventListener("click", () => {
+				const tag = chip.dataset.filterTag ?? "all";
+				setActiveChip(tag);
+
+				let totalVisible = 0;
+				yearGroups.forEach((group) => {
+					const items = group.querySelectorAll<HTMLElement>(".post-item");
+					let visibleInYear = 0;
+					items.forEach((item) => {
+						const itemTags = (item.dataset.tags ?? "").split(",").filter(Boolean);
+						const match = tag === "all" || itemTags.includes(tag);
+						item.classList.toggle("hidden", !match);
+						if (match) visibleInYear += 1;
+					});
+					group.classList.toggle("hidden", visibleInYear === 0);
+					const countEl = group.querySelector(".year-count");
+					if (countEl) {
+						countEl.textContent = `${visibleInYear} ${visibleInYear === 1 ? "post" : "posts"}`;
+					}
+					totalVisible += visibleInYear;
+				});
+
+				emptyState?.classList.toggle("hidden", totalVisible > 0);
+			});
+		});
+	});
+</script>

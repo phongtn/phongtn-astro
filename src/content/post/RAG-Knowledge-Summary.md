@@ -28,35 +28,14 @@ RAG = Retrieval + Generation
 - Retrieval (Truy xuất): Lấy thông tin liên quan từ kho tri thức (của doanh nghiệp, ứng dụng…)
 - Generation (Sinh): Truyền thông tin vừa truy xuất vào LLM để sinh ra câu trả lời có ngữ cảnh.
 
-```text
-          +-------------+
-          |   User      |
-          +------+------
-                 |
-                 v
-        +--------+--------+
-        |  LLM (Prompt)   |
-        +--------+--------+
-                 |
-                 v
-        +--------+--------+
-        |  Retriever       | <---- Truy vấn Embedding DB (Vector Store)
-        +--------+--------+
-                 |
-                 v
-        +--------+------------+
-        | Reranker (Optional) |
-        +--------+------------+
-                 |
-                 v
-        +--------+---------+
-        | Top-K documents  |
-        +--------+---------+
-                 |
-                 v
-        +--------+------+
-        | LLM Generate  |
-        +---------------+
+```mermaid
+flowchart TD
+    U["User"] --> P["LLM (Prompt)"]
+    P --> R["Retriever"]
+    DB[("Embedding DB (Vector Store)")] -->|"Truy vấn"| R
+    R --> RR["Reranker (Optional)"]
+    RR --> TK["Top-K Documents"]
+    TK --> GEN["LLM Generate"]
 ```
 
 **Các công cụ phổ biến khi xây dựng RAG**:
@@ -69,18 +48,15 @@ RAG = Retrieval + Generation
 | Framework    | LangChain, LlamaIndex, Agno                 |
 
 **Tóm lược luồng xử lý chính**:
-```text
-User Prompt
-    |
-    v
-Embedding --> Vector DB --> Top-K Docs
-    \___________________________/
-                |
-      Augmented Prompt (Prompt + Docs)
-                |
-             LLM Inference
-                |
-           Generated Answer
+```mermaid
+flowchart LR
+    P["User Prompt"] --> E["Embedding"]
+    E --> V[("Vector DB")]
+    V --> D["Top-K Docs"]
+    P --> A["Augmented Prompt (Prompt + Docs)"]
+    D --> A
+    A --> L["LLM Inference"]
+    L --> O["Generated Answer"]
 ```
 ---
 
@@ -97,101 +73,37 @@ Embedding --> Vector DB --> Top-K Docs
 | **Agentic RAG (Multi-Agent)** | Nhiều agent truy vấn song song, hợp nhất kết quả.             | Trợ lý cá nhân hoặc hệ thống QA tổng hợp nhiều nguồn.            |
 
 
-**Sơ đồ kiến trúc các biến thể RAG**:
-```text
-┌────────────────────────────┐
-│        User Query          │
-└────────────┬───────────────┘
-             ▼
-      ┌────────────┐
-      │ Embedding  │
-      │ (Query)    │
-      └────┬───────┘
-           ▼
-   ╔════════════════════════════════════╗
-   ║          VARIANT ROUTING           ║
-   ╚════════════════════════════════════╝
+**Sơ đồ kiến trúc các biến thể RAG (Truy xuất cốt lõi):**
 
-           ▼ Choose 1 of:
+```mermaid
+flowchart LR
+    Q["User Query"] --> E["Query Embedding"]
+    E --> V1["1. Naive RAG: Vector DB -> Top-K"]
+    E --> V2["2. Rerank: Vector DB -> Top-N -> Reranker -> Top-K"]
+    E --> V3["3. Multimodal: Vector DB -> Text & Images"]
+    E --> V4["4. Graph RAG: Graph DB -> Hop Traversal"]
+    E --> V5["5. Hybrid: Vector DB + BM25 -> Merge & Dedup"]
+    V1 --> LLM["Augmented Prompt -> LLM"]
+    V2 --> LLM
+    V3 --> LLM
+    V4 --> LLM
+    V5 --> LLM
+```
 
-─────────────────────────────────────────────────────────────────────
+**Sơ đồ kiến trúc Agentic RAG (Router & Multi-Agent):**
 
-[1] Naive RAG
-      ▼
-┌────────────┐     ┌────────────┐
-│ Vector DB  │ ==> │ Top-K Docs │ ==> [Prompt] ==> [LLM]
-└────────────┘     └────────────┘
-→ Use Case: FAQ bot, internal doc chatbot MVP
+```mermaid
+flowchart LR
+    Q["User Query"] --> R["6. Query Router"]
+    R -->|"Domain A / B / C"| DBX[("Vector DB chuyên biệt")]
+    DBX --> L1["Prompt -> LLM"]
 
-─────────────────────────────────────────────────────────────────────
-
-[2] Retrieve & Rerank
-      ▼
-┌────────────┐     ┌────────────┐     ┌──────────────┐
-│ Vector DB  │ ==> │ Top-N Docs │ ==> │  Reranker    │ ==> Top-K
-└────────────┘     └────────────┘     └──────────────┘
-                                            ▼
-                                      [Prompt] ==> [LLM]
-→ Use Case: Legal QA, Research assistant
-
-─────────────────────────────────────────────────────────────────────
-
-[3] Multimodal RAG
-      ▼
-┌────────────┐     ┌────────────┐
-│ Vector DB  │ ==> │ Text/Images│
-└────────────┘     └────┬───────┘
-                        ▼
-                [Multimodal Prompt] ==> [LLM]
-→ Use Case: Medical report bot, Slide reader, OCR doc chat
-
-─────────────────────────────────────────────────────────────────────
-
-[4] Graph RAG
-      ▼
-┌────────────┐
-│ Graph DB   │ → query hops → subgraphs
-└────┬───────┘
-     ▼
-[Node traversal + retrieval] ==> [Prompt] ==> [LLM]
-→ Use Case: Scientific paper assistant, Academic QA
-
-─────────────────────────────────────────────────────────────────────
-
-[5] Hybrid RAG
-      ▼
-┌────────────┐   ┌─────────────┐
-│ Vector DB  │ + │ BM25/Keyword│
-└────┬───────┘   └────┬────────┘
-     ▼                ▼
-     └──────> Merge & Dedup ==> [Prompt] ==> [LLM]
-→ Use Case: Technical manuals, where exact terms matter
-
-─────────────────────────────────────────────────────────────────────
-
-[6] Agentic RAG (Router)
-       ▼
-┌─────────────┐
-│ Query Router│───► Chooses Vector DB A/B/C...
-└────┬────────┘
-     ▼
-┌────────────┐
-│ Vector DB X│ ==> [Prompt] ==> [LLM]
-└────────────┘
-→ Use Case: Multi-departmental chatbot, support portal across services
-
-─────────────────────────────────────────────────────────────────────
-
-[7] Agentic RAG (Multi-Agent)
-        ▼
-┌──────────────┐
-│ Master Agent │
-└───────┬──────┘
-        ▼               ▼              ▼
-[Retriever Agent] [Filter Agent] [Synthesizer Agent]
-        ▼                ▼               ▼
-   [Top Docs]      [Valid Docs]     [Final Prompt] ==> [LLM]
-→ Use Case: Complex reasoning bot, Workflow-driven assistant
+    Q --> MA["7. Master Agent"]
+    MA --> A1["Retriever Agent -> Top Docs"]
+    MA --> A2["Filter Agent -> Valid Docs"]
+    A1 --> A3["Synthesizer Agent"]
+    A2 --> A3
+    A3 --> L2["Final Prompt -> LLM"]
 ```
 
 ---
@@ -201,18 +113,11 @@ Embedding --> Vector DB --> Top-K Docs
 Re-ranking là kỹ thuật xếp hạng lại danh sách các tài liệu (hoặc câu trả lời, kết quả tìm kiếm…) đã được truy xuất (retrieved) từ một hệ thống tìm kiếm ban đầu, dựa trên độ phù hợp ngữ nghĩa (semantic relevance) với truy vấn (query) hiện tại.
 
 **Quy trình Re-ranking**:
-```text
-🔍 Step 1: Retrieval (Truy xuất)
-→ Truy vấn (query) được gửi đến vector store hoặc search engine
-→ Trả về N tài liệu liên quan (top N based on embedding similarity hoặc BM25...)
 
-🧠 Step 2: Re-ranking
-→ Mỗi tài liệu + truy vấn được đưa qua mô hình đánh giá lại (re-ranker)
-→ Mô hình cho điểm mỗi cặp (query, document)
-→ Sắp xếp lại tài liệu theo điểm phù hợp
-
-📤 Step 3: Sử dụng kết quả đã re-rank
-→ Lấy top K tài liệu tốt nhất để cung cấp cho LLM
+```mermaid
+flowchart LR
+    S1["1. Retrieval: Vector DB / BM25 -> Top-N tài liệu"] --> S2["2. Re-ranking: Chấm điểm từng cặp (Query, Doc)"]
+    S2 --> S3["3. Top-K: Chọn K tài liệu tốt nhất -> LLM"]
 ```
 **Các loại Re-ranker phổ biến**:
 
@@ -232,17 +137,13 @@ Re-ranking là kỹ thuật xếp hạng lại danh sách các tài liệu (ho�
 |   Độ chính xác    |   Trung bình (embedding có thể lệch)  |   Cao hơn nhờ mô hình ngữ nghĩa sâu        |
 |   Kiến thức       |   Không cần fine-tune                 |   Có thể fine-tune theo domain             |
 
-** Ví dụ thực tế: RAG với Re-ranking**:
-```text
-Người dùng hỏi: "What are the side effects of Ibuprofen?"
+**Ví dụ thực tế: RAG với Re-ranking**:
 
-→ Step 1: Retrieval
-    Truy xuất được 10 đoạn văn từ Wikipedia, PubMed
-
-→ Step 2: Re-ranking
-    Cross-encoder đánh giá lại: đoạn #3, #7, #1 có độ phù hợp cao nhất
-
-→ Step 3: Cho LLM đọc 3 đoạn này để trả lời chính xác hơn
+```mermaid
+flowchart LR
+    Q["Query: Side effects of Ibuprofen?"] --> S1["Step 1: Retrieval (10 đoạn từ Wikipedia, PubMed)"]
+    S1 --> S2["Step 2: Cross-Encoder Re-rank (#3, #7, #1 cao nhất)"]
+    S2 --> S3["Step 3: LLM tổng hợp câu trả lời chính xác"]
 ```
 **Khi nào nên dùng Re-ranking?**
 
@@ -254,42 +155,20 @@ Người dùng hỏi: "What are the side effects of Ibuprofen?"
 |   🧾 Cần kiểm soát độ phù hợp chặt chẽ theo query  |   ✅ Có                   |
 
 
-**Sơ đồ Re-ranking Pipeline trong RAG**
-```text
-[1] User Query
-    |
-    |  "What are the side effects of Ibuprofen?"
-    ↓
-────────────────────────────────────────────
-[2] Retriever: Vector DB / Search Engine
-    |
-    | → Truy xuất top-N tài liệu gần giống embedding
-    | → Ví dụ trả về:
-    |     Doc1: "Ibuprofen may cause nausea..."
-    |     Doc2: "Paracetamol is safer for stomach..."
-    |     Doc3: "Common side effects of Ibuprofen are..."
-    ↓
-────────────────────────────────────────────
-[3] Re-ranker (Cross-Encoder or LLM)
-    |
-    | → Đánh giá lại độ phù hợp giữa query và từng document
-    | → Cho điểm từng cặp (query, doc)
-    |     Doc3: 0.92
-    |     Doc1: 0.83
-    |     Doc2: 0.41
-    ↓
-────────────────────────────────────────────
-[4] Top-K Documents đã được Re-rank
-    |
-    | → Chọn Doc3 và Doc1 làm đầu vào cho LLM
-    ↓
-────────────────────────────────────────────
-[5] LLM
-    |
-    | → Trả lời dựa trên các tài liệu tốt nhất
-    ↓
-🧠 Final Answer:
-    "The common side effects of Ibuprofen include nausea, dizziness, and stomach irritation..."
+**Sơ đồ Re-ranking Pipeline trong RAG**:
+
+```mermaid
+flowchart TD
+    Q["1. User Query: What are the side effects of Ibuprofen?"] --> R["2. Retriever (Vector DB / Search Engine)"]
+    R -->|"Top-N theo embedding"| D1["Doc1: Ibuprofen may cause nausea..."]
+    R --> D2["Doc2: Paracetamol is safer for stomach..."]
+    R --> D3["Doc3: Common side effects of Ibuprofen..."]
+    D1 --> RR["3. Re-ranker (Cross-Encoder / LLM)"]
+    D2 --> RR
+    D3 --> RR
+    RR -->|"Doc3: 0.92 · Doc1: 0.83 (Loại Doc2: 0.41)"| TK["4. Top-K Documents (Doc3, Doc1)"]
+    TK --> LLM["5. LLM Generate"]
+    LLM --> ANS["Final Answer: Nausea, dizziness, stomach irritation..."]
 ```
 |   Bước  |                  Thao tác thực hiện                 |              Mô hình có thể dùng            |
 |:-------:|:---------------------------------------------------:|:-------------------------------------------:|

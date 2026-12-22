@@ -290,3 +290,75 @@ const { headings } = await render(post);
 		updateProgress();
 	}
 </script>
+
+<!-- Dynamic Mermaid diagram renderer (only loads mermaid on pages with diagrams) -->
+<script>
+	async function renderMermaidDiagrams() {
+		const containers = document.querySelectorAll<HTMLElement>(".mermaid-diagram[data-mermaid]");
+		if (!containers.length) return;
+
+		const { default: mermaid } = await import("mermaid");
+		const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+
+		mermaid.initialize({
+			startOnLoad: false,
+			securityLevel: "loose",
+			theme: "base",
+			fontFamily: '"Be Vietnam Pro", -apple-system, BlinkMacSystemFont, sans-serif',
+			flowchart: {
+				curve: "basis",
+				padding: 14,
+				nodeSpacing: 36,
+				rankSpacing: 44,
+			},
+			themeVariables: isDark
+				? {
+						darkMode: true,
+						background: "#0F232E",
+						primaryColor: "#173241",
+						primaryTextColor: "#EFF4F6",
+						primaryBorderColor: "#3D6A82",
+						lineColor: "#84C9EB",
+						secondaryColor: "#1E3F52",
+						tertiaryColor: "#142B38",
+						edgeLabelBackground: "#0F232E",
+						clusterBkg: "#132936",
+						clusterBorder: "#2E5266",
+						fontSize: "14px",
+					}
+				: {
+						darkMode: false,
+						background: "#F7F9FA",
+						primaryColor: "#EAF1F5",
+						primaryTextColor: "#143B4D",
+						primaryBorderColor: "#5C8599",
+						lineColor: "#2C5E75",
+						secondaryColor: "#F2E9EC",
+						tertiaryColor: "#F7F9FA",
+						edgeLabelBackground: "#F7F9FA",
+						clusterBkg: "#F0F4F7",
+						clusterBorder: "#B9CDD7",
+						fontSize: "14px",
+					},
+		});
+
+		let idx = 0;
+		for (const el of containers) {
+			const source = el.dataset.mermaid;
+			if (!source) continue;
+			idx += 1;
+			try {
+				const { svg } = await mermaid.render(`mermaid-svg-${Date.now()}-${idx}`, source);
+				el.innerHTML = svg;
+			} catch (err) {
+				console.error("Mermaid render failed:", err);
+				el.innerHTML = `<pre class="text-xs text-left overflow-x-auto"><code>${source}</code></pre>`;
+			}
+		}
+	}
+
+	document.addEventListener("DOMContentLoaded", renderMermaidDiagrams);
+	document.addEventListener("theme-change", () => {
+		setTimeout(renderMermaidDiagrams, 20);
+	});
+</script>

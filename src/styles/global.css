@@ -193,6 +193,17 @@
 	@apply my-0 w-full min-w-[28rem] border-collapse;
 }
 
+/* Theme-aware Mermaid diagram container */
+.mermaid-diagram {
+	@apply my-6 flex w-full justify-center overflow-x-auto rounded-xl border border-color-200 bg-color-50 p-4 sm:p-6;
+	-webkit-overflow-scrolling: touch;
+}
+
+.mermaid-diagram svg {
+	max-width: 100%;
+	height: auto;
+}
+
 :root {
 	/* rehype-pretty-code blocks */
 	figure[data-rehype-pretty-code-figure] {

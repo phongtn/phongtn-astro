@@ -29,18 +29,18 @@ Khi bạn viết `import my_module` hoặc `from my_package import something`, P
 **Ví dụ gây rối:**
 Giả sử cấu trúc dự án của bạn là:
 
-```
-source-base/ 
-├── agents/ │   
-    └── sage.py 
-├── ui/ │   
-    ├── init.py │   
-    ├── css.py │  
-    ├── layout.py │   
-    ├── Home.py │   
-        └── pages/ │       
-            └── 1_Sage.py 
-    └── main.py
+```mermaid
+flowchart LR
+    Root["source-base/"] --> Agents["agents/"]
+    Root --> UI["ui/"]
+    Agents --> Sage["sage.py"]
+    UI --> Init["init.py"]
+    UI --> CSS["css.py"]
+    UI --> Layout["layout.py"]
+    UI --> Home["Home.py"]
+    UI --> Main["main.py"]
+    UI --> Pages["pages/"]
+    Pages --> PageSage["1_Sage.py"]
 ```
 
 Nếu bạn chạy `streamlit run ui/Home.py`:
