@@ -8,20 +8,19 @@ import type { GetStaticPaths, Page } from "astro";
 import { Icon } from "astro-icon/components";
 
 export const getStaticPaths = (async ({ paginate }) => {
-	const MAX_NOTES_PER_PAGE = 5;
+	const MAX_NOTES_PER_PAGE = 12;
 	const allNotes = await getCollection("note");
 	return paginate(allNotes.sort(collectionDateSort), { pageSize: MAX_NOTES_PER_PAGE });
 }) satisfies GetStaticPaths;
 
 interface Props {
 	page: Page<CollectionEntry<"note">>;
-	uniqueTags: string[];
 }
 
 const { page } = Astro.props;
 
 const meta = {
-	description: "Read my collection of notes",
+	description: "Read my collection of notes and research reports",
 	title: "Notes",
 };
 
@@ -43,23 +42,32 @@ const paginationProps = {
 
 <PageLayout meta={meta}>
 	<section>
-		<h1 class="title mb-6 flex items-center gap-2">
-			Notes
-			<a class="text-accent-two" href="/notes/rss.xml" target="_blank">
-				<span class="sr-only">RSS feed</span>
-				<Icon aria-hidden="true" class="h-6 w-6" focusable="false" name="mdi:rss" />
-			</a>
-		</h1>
-		<div class="grid grid-cols-1 gap-8 md:grid-cols-2">
-			{
-				page.data.map((note) => (
-					<div>
-						<Note note={note} as="h4" isPreview />
-					</div>
-				))
-			}
+		<div class="mb-8 border-b border-color-200 pb-5">
+			<div class="flex items-center gap-2.5">
+				<h1 class="text-[length:var(--text-h1)] font-bold tracking-[-0.02em] text-accent-base">
+					Notes
+				</h1>
+				<a
+					class="inline-flex size-9 items-center justify-center rounded-lg text-accent-two transition-colors hover:bg-color-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+					href="/notes/rss.xml"
+					target="_blank"
+					rel="noreferrer"
+					aria-label="RSS feed"
+				>
+					<Icon aria-hidden="true" class="size-5" focusable="false" name="mdi:rss" />
+				</a>
+			</div>
+			<p class="mt-2 text-base text-light">
+				Short notes and curated research reports.
+			</p>
 		</div>
 
-		<Pagination {...paginationProps} />
+		<div class="grid grid-cols-1 gap-5 md:grid-cols-2">
+			{page.data.map((note) => <Note note={note} as="h2" isPreview />)}
+		</div>
+
+		<div class="mt-8">
+			<Pagination {...paginationProps} />
+		</div>
 	</section>
 </PageLayout>

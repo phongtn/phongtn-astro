@@ -1,0 +1,1725 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hai Mươi Năm Khoa Học Trước Toy Story (1974–1995) — Báo Cáo Lịch Sử Đồ Hoạ Máy Tính</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;0,9..144,600;0,9..144,700;0,9..144,800;1,9..144,400&family=JetBrains+Mono:wght@400;500&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400&display=swap"
+    rel="stylesheet">
+  <meta name="description"
+    content="Hai mươi mốt năm khoa học trước Toy Story (1974–1995): dòng thời gian tương tác hai dòng — công nghệ đồ hoạ và tổ chức Pixar — qua Catmull, Lasseter, Hanrahan, Carpenter.">
+  <link rel="canonical" href="https://www.phongtn.com/notes/research/tech/pixar-tech-timeline.html">
+
+  <!-- Open Graph (Facebook, LinkedIn, Slack, iMessage) -->
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Knowledge Research">
+  <meta property="og:locale" content="vi_VN">
+  <meta property="og:url" content="https://www.phongtn.com/notes/research/tech/pixar-tech-timeline.html">
+  <meta property="og:title" content="Hai Mươi Năm Khoa Học Trước Toy Story (1974–1995)">
+  <meta property="og:description"
+    content="Dòng thời gian tương tác về hành trình Pixar — dòng công nghệ (z-buffer, Reyes, particle systems, RenderMan, CAPS) và dòng tổ chức (Utah → NYIT → Lucasfilm → Pixar) — hội tụ vào Toy Story.">
+  <meta property="og:image"
+    content="https://upload.wikimedia.org/wikipedia/commons/9/92/Pixar_HQ_Emeryville%2C_California.jpg">
+  <meta property="og:image:alt"
+    content="Trụ sở Pixar tại Emeryville, California — điểm đến cuối cùng sau bốn lần dịch chuyển từ Utah năm 1974">
+  <meta property="article:published_time" content="2026-05-09">
+  <meta property="article:section" content="Công nghệ">
+  <meta property="article:tag" content="pixar">
+  <meta property="article:tag" content="đồ-hoạ-máy-tính">
+  <meta property="article:tag" content="lịch-sử">
+  <meta property="article:tag" content="renderman">
+
+  <!-- Twitter / X Card (summary_large_image) -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Hai Mươi Năm Khoa Học Trước Toy Story (1974–1995)">
+  <meta name="twitter:description"
+    content="Hành trình đan xen của khoa học và con người tại Pixar — nơi mỗi thuật toán nền tảng đã có hàng chục năm trước khi Buzz Lightyear cất tiếng nói.">
+  <meta name="twitter:image"
+    content="https://upload.wikimedia.org/wikipedia/commons/9/92/Pixar_HQ_Emeryville%2C_California.jpg">
+  <meta name="twitter:image:alt" content="Trụ sở Pixar tại Emeryville, California">
+
+  <link rel="stylesheet" href="../_shared/base.css">
+  <script defer src="../_shared/share.js"></script>
+  <style>
+    /* ============================================ */
+    /*  PAGE-SPECIFIC EXTENSIONS                    */
+    /*  (interactive two-track timeline + people)   */
+    /* ============================================ */
+
+    /* track palette — only this page differentiates tech vs org */
+    :root {
+      --br-tech: #2842b8;
+      --br-org: #4a6b3a;
+      --br-tech-soft: #d6dcef;
+      --br-org-soft: #dde3d3;
+    }
+
+    /* ===== TIMELINE FRAME ===== */
+    .timeline-frame {
+      margin: 2.5rem 0 3rem;
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .timeline-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 1rem;
+      padding: 1rem 1.5rem;
+      background: var(--ink);
+      color: var(--paper);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+    }
+
+    .tl-filter {
+      display: flex;
+      gap: 0.4rem;
+      flex-wrap: wrap;
+    }
+
+    .tl-filter button {
+      background: transparent;
+      border: 1px solid rgba(251, 248, 241, 0.3);
+      color: var(--paper);
+      font-family: inherit;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      padding: 0.35rem 0.8rem;
+      cursor: pointer;
+      border-radius: 2px;
+      transition: all 0.15s ease;
+    }
+
+    .tl-filter button:hover {
+      border-color: var(--paper);
+    }
+
+    .tl-filter button.active {
+      background: var(--paper);
+      color: var(--ink);
+      border-color: var(--paper);
+    }
+
+    .tl-legend {
+      display: flex;
+      gap: 1.2rem;
+      font-size: 0.66rem;
+    }
+
+    .tl-legend .dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
+
+    .tl-legend .dot.tech {
+      background: var(--br-tech);
+    }
+
+    .tl-legend .dot.org {
+      background: var(--br-org);
+    }
+
+    .timeline-grid {
+      display: grid;
+      grid-template-columns: 90px 1fr 1fr;
+      background:
+        linear-gradient(to right,
+          transparent 0,
+          transparent calc(90px - 1px),
+          var(--rule) calc(90px - 1px),
+          var(--rule) 90px,
+          transparent 90px),
+        linear-gradient(to right,
+          transparent 0,
+          transparent calc(50% - 0.5px),
+          var(--rule) calc(50% - 0.5px),
+          var(--rule) calc(50% + 0.5px),
+          transparent calc(50% + 0.5px));
+    }
+
+    .tl-col-head {
+      padding: 0.9rem 1.2rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-fade);
+      border-bottom: 2px solid var(--ink);
+      background: var(--bg-warm);
+    }
+
+    .tl-col-head.tech {
+      color: var(--br-tech);
+    }
+
+    .tl-col-head.org {
+      color: var(--br-org);
+    }
+
+    .tl-row {
+      display: contents;
+    }
+
+    .tl-year {
+      grid-column: 1;
+      padding: 1rem 0.8rem;
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      font-weight: 600;
+      font-size: 1.6rem;
+      color: var(--accent);
+      text-align: right;
+      border-bottom: 1px dashed var(--rule);
+      line-height: 1.05;
+    }
+
+    .tl-year .yr-sub {
+      display: block;
+      font-family: 'JetBrains Mono', monospace;
+      font-style: normal;
+      font-size: 0.6rem;
+      color: var(--ink-fade);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-top: 0.2rem;
+    }
+
+    .tl-cell {
+      padding: 0.8rem 1.2rem;
+      border-bottom: 1px dashed var(--rule);
+      min-height: 70px;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+      justify-content: center;
+    }
+
+    .tl-node {
+      background: transparent;
+      border: 1px solid var(--rule);
+      border-left: 3px solid var(--rule);
+      padding: 0.6rem 0.8rem;
+      border-radius: 2px;
+      cursor: pointer;
+      text-align: left;
+      font-family: 'Newsreader', serif;
+      font-size: 0.92rem;
+      line-height: 1.35;
+      color: var(--ink);
+      transition: all 0.18s ease;
+      position: relative;
+    }
+
+    .tl-node:hover {
+      background: var(--bg-warm);
+      transform: translateX(2px);
+    }
+
+    .tl-node[data-track="tech"] {
+      border-left-color: var(--br-tech);
+      background: rgba(40, 66, 184, 0.04);
+    }
+
+    .tl-node[data-track="tech"]:hover {
+      background: var(--br-tech-soft);
+    }
+
+    .tl-node[data-track="org"] {
+      border-left-color: var(--br-org);
+      background: rgba(74, 107, 58, 0.04);
+    }
+
+    .tl-node[data-track="org"]:hover {
+      background: var(--br-org-soft);
+    }
+
+    .tl-node.active {
+      border-color: var(--accent);
+      background: var(--accent-soft) !important;
+      box-shadow: 0 4px 12px var(--shadow);
+    }
+
+    .tl-node[data-track="tech"].active {
+      border-left-color: var(--br-tech);
+    }
+
+    .tl-node[data-track="org"].active {
+      border-left-color: var(--br-org);
+    }
+
+    .tl-node .tl-tag {
+      display: inline-block;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.58rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      padding: 0.1rem 0.4rem;
+      border-radius: 2px;
+      margin-bottom: 0.35rem;
+      font-weight: 500;
+    }
+
+    .tl-node[data-track="tech"] .tl-tag {
+      background: var(--br-tech);
+      color: var(--paper);
+    }
+
+    .tl-node[data-track="org"] .tl-tag {
+      background: var(--br-org);
+      color: var(--paper);
+    }
+
+    .tl-node .tl-title {
+      font-family: 'Fraunces', serif;
+      font-weight: 600;
+      font-size: 0.98rem;
+      color: var(--ink);
+      display: block;
+      margin-bottom: 0.15rem;
+    }
+
+    .tl-node .tl-blurb {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+      line-height: 1.4;
+    }
+
+    .tl-node.dim {
+      opacity: 0.18;
+      filter: saturate(0.4);
+      pointer-events: none;
+    }
+
+    .tl-detail {
+      border-top: 2px solid var(--ink);
+      background: var(--bg-warm);
+      padding: 1.8rem 2rem;
+      min-height: 120px;
+    }
+
+    .tl-detail-empty {
+      font-family: 'Fraunces', serif;
+      font-style: italic;
+      color: var(--ink-fade);
+      text-align: center;
+      padding: 1rem 0;
+    }
+
+    .tl-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      margin-bottom: 0.7rem;
+      padding-bottom: 0.6rem;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .tl-detail-head h4 {
+      font-family: 'Fraunces', serif;
+      font-weight: 700;
+      font-size: 1.35rem;
+      color: var(--ink);
+      line-height: 1.2;
+    }
+
+    .tl-detail-head .tl-detail-meta {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.68rem;
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      color: var(--ink-fade);
+    }
+
+    .tl-detail-body p {
+      font-size: 0.96rem;
+      line-height: 1.6;
+      color: var(--ink-soft);
+      margin-bottom: 0.7rem;
+    }
+
+    .tl-detail-body p:last-child {
+      margin-bottom: 0;
+    }
+
+    .tl-detail-body .tl-line {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      color: var(--accent);
+      font-weight: 500;
+      margin-right: 0.5rem;
+    }
+
+    @media (max-width: 820px) {
+      .timeline-grid {
+        grid-template-columns: 70px 1fr;
+        background: linear-gradient(to right,
+            transparent 0,
+            transparent calc(70px - 1px),
+            var(--rule) calc(70px - 1px),
+            var(--rule) 70px,
+            transparent 70px);
+      }
+
+      .tl-col-head.tech {
+        grid-column: 2;
+      }
+
+      .tl-col-head.org {
+        display: none;
+      }
+
+      .tl-cell {
+        padding: 0.6rem 0.9rem;
+      }
+
+      .tl-cell:empty {
+        display: none;
+      }
+
+      .tl-year {
+        font-size: 1.3rem;
+      }
+    }
+
+    /* ===== PEOPLE GRID ===== */
+    .people-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 1.2rem;
+      margin: 2rem 0;
+    }
+
+    .person {
+      background: var(--paper);
+      border: 1px solid var(--rule);
+      padding: 1.4rem 1.5rem;
+      border-radius: 4px;
+      border-top: 3px solid var(--accent);
+      overflow: hidden;
+    }
+
+    .person.has-photo {
+      padding-top: 0;
+      padding-left: 0;
+      padding-right: 0;
+    }
+
+    .person.has-photo .person-body {
+      padding: 1.1rem 1.5rem 0;
+    }
+
+    .person figure {
+      margin: 0 0 0.5rem;
+      background: var(--bg-warm);
+      border-bottom: 1px solid var(--rule);
+      height: 200px;
+      overflow: hidden;
+    }
+
+    .person figure img {
+      display: block;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center top;
+    }
+
+    .person figure figcaption {
+      display: none;
+    }
+
+    .person h4 {
+      font-family: 'Fraunces', serif;
+      font-weight: 700;
+      font-size: 1.15rem;
+      color: var(--ink);
+      margin-bottom: 0.2rem;
+    }
+
+    .person .role {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--ink-fade);
+      margin-bottom: 0.6rem;
+    }
+
+    .person p {
+      font-size: 0.9rem;
+      color: var(--ink-soft);
+      line-height: 1.55;
+      margin: 0;
+    }
+
+    /* synthesis table emphasises first column */
+    .synth-table td:first-child {
+      color: var(--br-tech);
+      background: rgba(40, 66, 184, 0.05);
+      width: 26%;
+    }
+
+    /* ---- collapsible <details>: §II timeline + §III method-cards ---- */
+    .method-card details {
+      margin-top: 0.6rem;
+      border-top: 1px solid var(--rule);
+      padding-top: 0.5rem;
+    }
+
+    .method-card details>summary {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: var(--accent);
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      padding: 0.2rem 0;
+    }
+
+    .method-card details>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .method-card details>summary::after {
+      content: " ↓";
+      display: inline-block;
+      margin-left: 0.4em;
+    }
+
+    .method-card details[open]>summary::after {
+      content: " ↑";
+    }
+
+    .method-card details>summary:hover {
+      color: var(--accent-deep);
+    }
+
+    .method-card details>p:first-of-type {
+      margin-top: 0.6rem;
+    }
+
+    .timeline-frame>details {
+      border-top: 1px solid var(--rule);
+    }
+
+    .timeline-frame>details>summary {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.85rem;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: var(--accent);
+      cursor: pointer;
+      list-style: none;
+      user-select: none;
+      padding: 1.1rem 1.5rem;
+      text-align: center;
+      background: var(--bg-warm);
+      font-weight: 600;
+    }
+
+    .timeline-frame>details>summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .timeline-frame>details>summary::after {
+      content: " ↓";
+      display: inline-block;
+      margin-left: 0.4em;
+    }
+
+    .timeline-frame>details[open]>summary::after {
+      content: " ↑";
+    }
+
+    .timeline-frame>details>summary:hover {
+      background: var(--accent-soft);
+      color: var(--accent-deep);
+    }
+
+    @media print {
+      .timeline-head {
+        background: white;
+        color: black;
+      }
+
+      .tl-filter,
+      .tl-detail {
+        display: none;
+      }
+
+      details>summary {
+        display: none;
+      }
+
+      details>*:not(summary) {
+        display: block !important;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ============ MASTHEAD ============ -->
+  <header class="masthead">
+    <div class="masthead-top">
+      <span>Báo Cáo Lịch Sử Công Nghệ &middot; Đồ Hoạ Máy Tính</span>
+      <span>Tập 02 &middot; Số 2026</span>
+    </div>
+    <h1>Hai Mươi Năm Trước Toy Story</h1>
+    <p class="subtitle">Hành trình đan xen của khoa học và con người tại Pixar (1974–1995) — nơi mỗi thuật toán nền tảng
+      đã có hàng chục năm trước khi Buzz Lightyear cất tiếng nói.</p>
+    <div class="masthead-bottom">
+      <span>Trọng tâm: Khoa học &amp; Người kỹ thuật</span>
+      <span>09 / 05 / 2026</span>
+    </div>
+  </header>
+
+  <div class="container">
+
+    <div class="page-tools">
+      <a class="back-link" href="/notes/">← Notes</a>
+      <div class="share">
+        <button type="button" class="share-btn" aria-label="Chia sẻ bài viết">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+            stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+          </svg>
+          <span>Chia sẻ</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- ============ LEAD ============ -->
+    <section class="lead">
+      <p>Toy Story (1995) thường được kể như một khoảnh khắc đột phá — bộ phim hoạt hình máy tính dài đầu tiên, cú sốc
+        văn hoá đại chúng, sự khởi đầu của Pixar. Nhưng nhìn từ phòng thí nghiệm, đó là điểm cuối của một đường dài hai
+        mươi mốt năm khoa học. Mỗi cảnh trong phim — bề mặt nhựa của Buzz, bóng đổ trên sàn, chuyển động mờ khi Woody
+        chạy — đều có thể truy ngược về một bài báo <em class="term">SIGGRAPH</em> cụ thể, viết bởi một con người cụ
+        thể, cho một bài toán cụ thể. <em>SIGGRAPH</em> là hội nghị thường niên về đồ hoạ máy tính của ACM — diễn đàn
+        ngành công bố mọi đột phá nền tảng từ 1974 đến nay.</p>
+
+      <p>Báo cáo này lần theo hành trình ấy qua <em>hai dòng lịch sử đan xen nhau</em>: tiến hoá của các thuật toán đồ
+        hoạ nền tảng, và hành trình hình thành Pixar từ phòng nghiên cứu Utah qua NYIT và Lucasfilm đến studio độc lập.
+        Hai dòng chảy liên tục tác động lẫn nhau — mỗi bài toán kỹ thuật mới sinh ra một nhóm nghiên cứu mới, mỗi thay
+        đổi tổ chức lại mở đường cho thế hệ công nghệ kế tiếp. Cuộc gặp gỡ giữa <em class="term">văn hoá kỹ sư</em>
+        (Catmull, Smith, Carpenter, Hanrahan) và <em class="term">văn hoá nghệ sĩ</em> (Lasseter từ Disney) năm 1984 là
+        khoảnh khắc chuyển hoá lớn nhất giữa hai dòng.</p>
+
+      <p><strong>Trọng tâm</strong> của báo cáo là khoa học và con người kỹ thuật, không phải tài chính hay quản trị.
+        Chúng ta sẽ không bàn về Steve Jobs trong vai một nhà đầu tư; chúng ta sẽ bàn về Loren Carpenter đứng cạnh máy
+        IBM lúc 3 giờ sáng để render một phân cảnh sương mù bằng fractal, và về Pat Hanrahan thiết kế một ngôn ngữ
+        shader sẽ điều khiển mọi pixel trong phim Pixar suốt hai thập kỷ tiếp theo.</p>
+    </section>
+
+    <!-- ============ TL;DR INFOBOX ============ -->
+    <div class="infobox" style="margin-top: 2rem;">
+      <div class="infobox-title">Tóm tắt trong một phút</div>
+      <p style="margin-bottom: 0;">Toy Story (1995) không phải một đột phá đơn lẻ — nó là điểm hội tụ của <strong>21 năm
+          khoa học đồ hoạ</strong>, đi qua bốn tổ chức (Utah → NYIT → Lucasfilm → Pixar) và một nhóm cốt lõi 8–12 người.
+        Bài viết theo hai dòng song hành: <strong>thuật toán</strong> (z-buffer 1974, particle systems 1982, motion blur
+        1984, Reyes 1987, RenderMan 1988…) và <strong>tổ chức &amp; người</strong> (Catmull, Smith, Carpenter, Reeves,
+        Cook, Hanrahan, và Lasseter — hoạ sĩ Disney được Catmull tuyển năm 1984, đem ngữ pháp kể chuyện vào phòng lab kỹ
+        sư). Bốn yếu tố giữ dự án sống xuyên hai thập kỷ: mục tiêu sản phẩm xa, continuity nhân sự, cặp kỹ sư–nghệ sĩ
+        chủ động, và chuỗi sản phẩm thương mại trung gian (Pixar Image Computer, RenderMan, CAPS) cứu dòng tiền.</p>
+    </div>
+
+    <!-- ============ KEY STATS ============ -->
+    <section class="stats-grid">
+      <div class="stat">
+        <span class="stat-number">21</span>
+        <span class="stat-label">Năm nghiên cứu nền tảng<br>(1974 → 1995)</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">04</span>
+        <span class="stat-label">Tổ chức kế tiếp:<br>Utah → NYIT → Lucasfilm → Pixar</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">~8</span>
+        <span class="stat-label">Công nghệ nền móng<br>được phát minh trên đường</span>
+      </div>
+      <div class="stat">
+        <span class="stat-number">77'</span>
+        <span class="stat-label">Tổng thời lượng<br>Toy Story (1995)</span>
+      </div>
+    </section>
+
+    <!-- ============ HERO FIGURE — Pixar HQ ============ -->
+    <figure class="figure figure-wide">
+      <img src="https://upload.wikimedia.org/wikipedia/commons/9/92/Pixar_HQ_Emeryville%2C_California.jpg"
+        alt="Toà nhà chính của Pixar tại Emeryville, California" loading="lazy">
+      <figcaption>
+        <span class="caption-title">Trụ sở Pixar tại Emeryville, California — điểm đến cuối cùng sau bốn lần dịch chuyển
+          từ Utah năm 1974.</span>
+        <span class="caption-credit">Ảnh: Sharon Hahn Darlin &middot; 30 / 04 / 2016 &middot; <a
+            href="https://commons.wikimedia.org/wiki/File:Pixar_HQ_Emeryville,_California.jpg" target="_blank"
+            rel="noopener">Wikimedia Commons</a> &middot; CC BY 2.0</span>
+      </figcaption>
+    </figure>
+
+    <!-- ============ SECTION 1: TỔNG QUAN ============ -->
+    <section>
+      <span class="section-tag">Phần 01 &middot; Đặt Vấn Đề</span>
+      <h2><span class="num">I.</span>Năm 1974 — Khoảng Trắng Trên Bản Đồ</h2>
+
+      <p>Đầu thập niên 1970, đồ hoạ máy tính tồn tại như một ngách nhỏ của khoa học máy tính, chủ yếu là các bài toán mô
+        phỏng kỹ thuật và CAD. Chưa có khái niệm rõ ràng về <em class="term">surface modeling</em> (mô hình hoá bề mặt
+        cong) ngoài các đa giác phẳng đơn giản. Chưa có cách nào ổn định để xử lý <em class="term">hidden surface</em>
+        (loại bỏ bề mặt khuất). Chưa có kỹ thuật làm mịn các cạnh răng cưa pixel. Và chắc chắn chưa có nghiên cứu nào
+        hình dung một bộ phim dài 77 phút làm hoàn toàn từ máy tính.</p>
+
+      <p>Năm 1974, render một bề mặt cong trong máy tính nghĩa là vẽ tay từng pixel — không có cách nào hỏi <em>"điểm
+          này có bị che không?"</em> mà không quét lại toàn bộ scene. <strong>Edwin Catmull</strong>, một nghiên cứu
+        sinh tại Utah, bảo vệ luận án giải gọn ba bài toán đang chặn cùng lúc: <strong>z-buffer</strong> giữ độ sâu cho
+        từng pixel, để biết cái gì che cái gì; <strong>texture mapping</strong> cho phép dán hoa văn lên bề mặt mà không
+        phải dựng từng chi tiết bằng đa giác; <strong>Bézier subdivision</strong> cho phép biểu diễn đường cong trơn ở
+        bất kỳ độ phân giải nào. Năm mươi năm sau, ba mảnh ấy vẫn chạy trong mọi GPU — trên điện thoại trong túi bạn,
+        trong phim chiếu rạp, trong mọi khung hình game.</p>
+
+      <figure class="figure" style="max-width: 380px; margin-left: 0;">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/5/5c/Ivan_Sutherland_at_CHM.jpg"
+          alt="Ivan Sutherland tại Bảo tàng Lịch sử Máy tính" loading="lazy">
+        <figcaption>
+          <span class="caption-title">Ivan Sutherland — người dạy Catmull tại Đại học Utah, cha đẻ Sketchpad (1963) và
+            một trong những kiến trúc sư đầu tiên của ngành đồ hoạ máy tính.</span>
+          <span class="caption-credit">Ảnh: Dick Lyon &middot; sinh nhật 70 tuổi tại Computer History Museum &middot; 22
+            / 05 / 2008 &middot; <a href="https://commons.wikimedia.org/wiki/File:Ivan_Sutherland_at_CHM.jpg"
+              target="_blank" rel="noopener">Wikimedia Commons</a> &middot; CC BY-SA 3.0 / GFDL</span>
+        </figcaption>
+      </figure>
+
+      <div class="infobox">
+        <div class="infobox-title">Ba câu hỏi trung tâm 1974–1995</div>
+        <p style="margin-bottom: 0;">(1) <strong>Hình học</strong>: Làm sao biểu diễn một bề mặt cong bất kỳ trên một
+          máy tính có bộ nhớ hữu hạn? (2) <strong>Hiển thị</strong>: Làm sao chuyển hình học 3D thành các pixel trên màn
+          hình một cách đúng vật lý — bao gồm độ sâu, ánh sáng, mờ chuyển động, mờ ống kính? (3) <strong>Sản
+            xuất</strong>: Làm sao tổ chức hàng triệu khung hình thành một dây chuyền có thể vận hành bởi một nhóm hỗn
+          hợp gồm kỹ sư phần mềm và hoạ sĩ? Mỗi câu hỏi sinh ra một nhóm thuật toán và một nhóm con người qua thời gian.
+        </p>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 2: TIMELINE INTERACTIVE ============ -->
+    <section>
+      <span class="section-tag">Phần 02 &middot; Dòng Thời Gian Tương Tác</span>
+      <h2><span class="num">II.</span>Bản Đồ Tương Tác (1974 – 1995)</h2>
+
+      <p>Mỗi nút trong dòng thời gian dưới đây là một mốc cụ thể. Click để xem chi tiết: <em>vấn đề cần giải</em>,
+        <em>giải pháp đột phá</em>, <em>phim hoặc demo dùng nó đầu tiên</em>, và <em>vai trò trong Toy Story</em>. Lọc
+        theo dòng để tách rời tiến hoá <strong>công nghệ</strong> khỏi tiến hoá <strong>tổ chức</strong> — hoặc giữ cả
+        hai để thấy cách chúng tương tác.
+      </p>
+
+      <div class="timeline-frame">
+        <details>
+          <summary>Mở bản đồ tương tác (1974 – 1995)</summary>
+
+          <div class="timeline-head">
+            <div class="tl-filter" id="tlFilter">
+              <button class="active" data-filter="all">Cả hai dòng</button>
+              <button data-filter="tech">Chỉ công nghệ</button>
+              <button data-filter="org">Chỉ tổ chức</button>
+            </div>
+            <div class="tl-legend">
+              <span><span class="dot tech"></span>Công nghệ</span>
+              <span><span class="dot org"></span>Tổ chức &amp; Người</span>
+            </div>
+          </div>
+
+          <div class="timeline-grid" id="timelineGrid">
+            <div class="tl-col-head" style="grid-column: 1;">Năm</div>
+            <div class="tl-col-head tech">Dòng Công Nghệ</div>
+            <div class="tl-col-head org">Dòng Tổ Chức &amp; Người</div>
+            <!-- rows injected by JS -->
+          </div>
+
+          <div class="tl-detail" id="tlDetail">
+            <div class="tl-detail-empty">Click một nút bên trên để xem chi tiết — vấn đề, giải pháp, phim đầu tiên, vai
+              trò trong Toy Story.</div>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <!-- ============ PULL QUOTE 1 ============ -->
+    <div class="pull-quote">
+      Mọi bài toán trong đồ hoạ máy tính, nếu nhìn đủ kỹ, đều là một bài toán <strong>lấy mẫu</strong> — ở mỗi pixel
+      trên màn hình, phải hỏi cảnh 3D có gì ở vị trí này, và đo bao nhiêu lần để hình ra trông đúng. Câu hỏi không phải
+      <em>có làm được hay không</em>, mà là <em>lấy mẫu khéo đến đâu để máy còn chạy nổi</em>.
+      <span class="pull-quote-attr">Robert L. Cook · Lucasfilm · 1984</span>
+    </div>
+
+    <!-- ============ SECTION 3: LAYER 1 — CÔNG NGHỆ ============ -->
+    <section>
+      <span class="section-tag">Phần 03 &middot; Dòng Công Nghệ</span>
+      <h2><span class="num">III.</span>Tám Cột Mốc Khoa Học</h2>
+
+      <p>Tám công nghệ dưới đây không sinh ra cùng lúc — mỗi cái xuất hiện đúng vào thời điểm một bài toán cụ thể chặn
+        đường sản xuất, và mỗi cái lại đặt nền cho cái kế tiếp. Cấu trúc đọc cho từng mốc đều giống nhau: vấn đề đang
+        chặn, giải pháp đột phá, demo hoặc phim đầu tiên dùng nó, và vai trò của nó trong Toy Story.</p>
+
+      <div class="method-grid">
+
+        <div class="method-card">
+          <span class="badge">1974 &middot; Catmull · Utah</span>
+          <h4>Texture mapping &amp; bề mặt Bézier</h4>
+          <p><strong>Vấn đề:</strong> Bề mặt cong (đầu, tay, vỏ chai) không thể biểu diễn hiệu quả bằng đa giác phẳng —
+            cần hàng triệu tam giác để mịn. Đồng thời, một bề mặt mịn vẫn trông trống rỗng nếu không có hoạ tiết.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Catmull chia đệ quy một <em>patch Bézier</em> đến khi mỗi mảnh nhỏ hơn một
+              pixel; mỗi điểm trên bề mặt được ánh xạ vào toạ độ <em>(u, v)</em> trên một ảnh 2D — đó là texture
+              mapping.</p>
+            <p class="pros">Demo đầu tiên: bàn tay 3D của Catmull (1972), sau đó xuất hiện trong <em>Futureworld</em>
+              (1976).</p>
+            <p class="cons">Vai trò Toy Story: hình học nhân vật được dựng bằng NURBS/Bézier patches; nhãn dán Buzz, áo
+              sơ mi caro Woody là texture maps.</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1974–1978 &middot; Catmull · Crow · Utah/NYIT</span>
+          <h4>Z-buffer &amp; Anti-aliasing</h4>
+          <p><strong>Vấn đề:</strong> Khi nhiều bề mặt chồng nhau, pixel phải biết hiển thị bề mặt nào. Đồng thời các
+            cạnh hình học rasterised xuất hiện răng cưa — gây rung khi chuyển động.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Z-buffer lưu độ sâu mỗi pixel — kiến trúc đơn giản, song song hoá tốt.
+              Anti-aliasing bằng siêu lấy mẫu (Crow 1977) làm mịn cạnh ở cấp pixel.</p>
+            <p class="pros">Demo đầu tiên: các phim ngắn nội bộ NYIT (1976–1978), nơi Catmull và Alvy Ray Smith xây
+              Tween và Paint.</p>
+            <p class="cons">Vai trò Toy Story: nền tảng vô hình của mọi cảnh — không z-buffer thì các đồ chơi xuyên qua
+              nhau.</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1981–1987 &middot; Cook · Carpenter · Catmull</span>
+          <h4>Reyes Rendering Architecture</h4>
+          <p><strong>Vấn đề:</strong> Render film độ phân giải cao với hàng triệu primitives, đổ bóng phức tạp, motion
+            blur, depth of field — tất cả trong ngân sách bộ nhớ và thời gian sản xuất.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Reyes ("Renders Everything You Ever Saw") chia hình học thành <em
+                class="term">micropolygons</em> nửa pixel, lấy mẫu ngẫu nhiên (stochastic sampling), tách shading khỏi
+              visibility. Bài SIGGRAPH 1987 của Cook–Carpenter–Catmull định hình gần như toàn bộ thế hệ offline
+              production renderer thời kỳ CGI cổ điển.</p>
+            <p class="pros">Demo đầu tiên: <em>The Adventures of André &amp; Wally B.</em> (1984), Stained-Glass Knight
+              trong <em>Young Sherlock Holmes</em> (1985).</p>
+            <p class="cons">Vai trò Toy Story: Reyes <strong>chính là</strong> renderer của Toy Story (đóng gói trong
+              PhotoRealistic RenderMan).</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1982 &middot; William Reeves · Lucasfilm</span>
+          <h4>Particle systems &amp; Genesis Effect</h4>
+          <p><strong>Vấn đề:</strong> Lửa, khói, bụi, nước, cây cỏ — các đối tượng "mờ" không có ranh giới rõ — không
+            thể mô hình hoá bằng đa giác.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Reeves đề xuất biểu diễn chúng bằng các đám điểm phát sinh thủ tục (procedural
+              particles), mỗi điểm có chu kỳ sống, hướng, tốc độ riêng. Bài SIGGRAPH 1983 trở thành kinh điển.</p>
+            <p class="pros">Demo đầu tiên: <em>Genesis Effect</em> trong <em>Star Trek II: The Wrath of Khan</em> (1982)
+              — phân cảnh CG hoàn chỉnh đầu tiên trong phim chiếu rạp.</p>
+            <p class="cons">Vai trò Toy Story: lửa từ tên lửa Buzz, bụi sao, khói động cơ, hơi thở trong cảnh lạnh — đều
+              là particle systems.</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1984 &middot; Cook · Porter · Carpenter</span>
+          <h4>Distributed ray tracing &amp; motion blur</h4>
+          <p><strong>Vấn đề:</strong> Mọi frame CG sắc nét tuyệt đối — khiến chuyển động trông giật như stop-motion thay
+            vì mượt như phim thật.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Phân phối tia (ray) trong cả không gian, thời gian, và khẩu độ ống kính — tự
+              nhiên cho ra motion blur, depth of field, soft shadows. Bài <em>"Distributed Ray Tracing"</em> của
+              Cook–Porter–Carpenter (SIGGRAPH 1984).</p>
+            <p class="pros">Demo đầu tiên: <em>Luxo Jr.</em> (1986) của Lasseter — đèn bàn nhảy nhót, nominated Oscar,
+              chính thức "đặt motion blur" lên CG hoạt hình.</p>
+            <p class="cons">Vai trò Toy Story: Woody xoay đầu, Buzz vẫy tay, ô-tô lao qua khung — không motion blur thì
+              mọi chuyển động đều rung.</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1988 &middot; Pat Hanrahan · Pixar</span>
+          <h4>RenderMan Interface Specification</h4>
+          <p><strong>Vấn đề:</strong> Mỗi studio tự viết renderer riêng. Modeler, animator, lighter không có giao diện
+            chung. Hoạ sĩ không có ngôn ngữ để mô tả vật liệu mới mà không sửa C++.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Hanrahan dẫn đầu thiết kế <strong>RenderMan Interface</strong> — đặc tả tách
+              rời mô tả cảnh khỏi cài đặt renderer, cộng với <em class="term">RenderMan Shading Language</em> (RSL) cho
+              hoạ sĩ viết shader thủ tục.</p>
+            <p class="pros">Demo đầu tiên: <em>Tin Toy</em> (1988) — phim ngắn CG đầu tiên đoạt Oscar (Best Animated
+              Short).</p>
+            <p class="cons">Vai trò Toy Story: <strong>toàn bộ pipeline</strong> Toy Story chạy trên RenderMan; mọi vật
+              liệu là một shader RSL.</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1990 &middot; Pixar &times; Disney</span>
+          <h4>CAPS — Computer Animation Production System</h4>
+          <p><strong>Vấn đề:</strong> Quy trình ink-and-paint truyền thống của Disney (vẽ tay → cel celluloid → tô màu
+            thủ công → quay phim) chậm, đắt, và giới hạn số lượng màu &amp; lớp.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Pixar xây CAPS cho Disney — quét bản vẽ chì, tô màu kỹ thuật số, ghép layer, in
+              lại film. Lần đầu tiên một phim hoạt hình "truyền thống" có pipeline số hoàn chỉnh.</p>
+            <p class="pros">Demo đầu tiên: <em>The Rescuers Down Under</em> (1990) — phim đầu tiên không dùng cel; rồi
+              <em>Beauty and the Beast</em>, <em>Aladdin</em>, <em>The Lion King</em>.
+            </p>
+            <p class="cons">Vai trò Toy Story: CAPS xây dựng credibility kỹ thuật Pixar–Disney — một yếu tố quan trọng
+              (cùng với Tin Toy Oscar 1988) dẫn tới hợp đồng Toy Story (1991).</p>
+          </details>
+        </div>
+
+        <div class="method-card">
+          <span class="badge">1978 → thập niên 1990 &middot; Catmull–Clark</span>
+          <h4>Subdivision surfaces (mầm cho Geri's Game)</h4>
+          <p><strong>Vấn đề:</strong> NURBS patch khó nối liền — luôn lộ vết may; mesh đa giác lại quá thô. Cần một biểu
+            diễn vừa mịn vừa cho phép topology tự do.</p>
+          <details>
+            <summary>Đột phá &amp; vai trò trong Toy Story</summary>
+            <p><strong>Đột phá:</strong> Catmull–Clark subdivision (1978 paper) — chia đệ quy lưới đa giác về một bề mặt
+              giới hạn mịn. Triển khai sản xuất chỉ chín muồi cuối thập niên 1990 nhờ DeRose, Kass, Truong tại Pixar.
+            </p>
+            <p class="pros">Demo đầu tiên (sản xuất): <em>Geri's Game</em> (1997), rồi <em>A Bug's Life</em> (1998).</p>
+            <p class="cons">Vai trò Toy Story: Toy Story <em>vẫn</em> dùng NURBS — nhưng giới hạn của NURBS trong sản
+              xuất Toy Story là động lực thúc subdivision trở thành chuẩn cho phim Pixar về sau.</p>
+          </details>
+        </div>
+
+      </div>
+
+      <div class="infobox">
+        <div class="infobox-title">Tại sao những công nghệ này phải có <em>trước</em> Toy Story</div>
+        <p style="margin-bottom: 0;">Tám công nghệ trên không phải là tuỳ chọn — chúng là điều kiện cần. Bỏ texture
+          mapping, mọi nhân vật trông như nhựa trắng. Bỏ z-buffer, các vật thể xuyên qua nhau. Bỏ Reyes, không thể
+          render độ phân giải film trong ngân sách. Bỏ particles, không thể có lửa hay bụi. Bỏ motion blur, mọi chuyển
+          động đều rung. Bỏ RenderMan, mỗi shader phải viết lại bằng C. Bỏ CAPS, không có hợp đồng với Disney. Mỗi cái
+          thiếu một mảnh, Toy Story không tồn tại. Thiếu hai mảnh, không có hãng phim nào nhận làm.</p>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 4: LAYER 2 — TỔ CHỨC ============ -->
+    <section>
+      <span class="section-tag">Phần 04 &middot; Dòng Tổ Chức</span>
+      <h2><span class="num">IV.</span>Bốn Trạm Dừng Của Một Phòng Lab</h2>
+
+      <p>Đường đi của con người và phòng thí nghiệm còn quan trọng ngang với đường đi của thuật toán. Một nhóm cốt lõi
+        8–12 người di chuyển qua bốn tổ chức trong hai mươi mốt năm — mỗi lần dịch chuyển là một thay đổi về tài nguyên,
+        áp lực thị trường, và mục tiêu sản phẩm. Điều giữ cho tiến bộ không gãy là sự liên tục của <em>nhân sự</em>.</p>
+
+      <h3>Trạm 01 — University of Utah (1969–1974)</h3>
+      <p>Phòng đồ hoạ máy tính của <strong>Ivan Sutherland</strong> và <strong>David Evans</strong> tại Utah là cái nôi
+        của cả ngành. Catmull đến học PhD năm 1970, lấy bằng 1974 với luận án mà bốn ý tưởng chính (Bézier subdivision,
+        z-buffer, texture mapping, perspective-correct interpolation) đều trở thành sách giáo khoa. Cùng thời tại Utah
+        có Henri Gouraud, Bui Tuong Phong, Jim Blinn, Frank Crow, Alan Kay — gần như mọi cái tên kinh điển của graphics
+        đều đi qua phòng này. Vấn đề: Utah là môi trường học thuật, không có ngân sách hoặc quy mô để làm phim.</p>
+
+      <h3>Trạm 02 — NYIT Computer Graphics Lab (1974–1979)</h3>
+      <p>Năm 1974, <strong>Alexander Schure</strong> — chủ tịch New York Institute of Technology, có giấc mơ làm phim
+        hoạt hình máy tính tên <em>Tubby the Tuba</em> — chiêu mộ Catmull về làm giám đốc kỹ thuật. Ông có tiền nhưng
+        không có nội dung; Catmull có thuật toán nhưng thiếu phòng thí nghiệm. Tại NYIT, <strong>Alvy Ray Smith</strong>
+        (vốn từ Xerox PARC) gia nhập, mang theo nền tảng paint system 8-bit và lý thuyết màu. Lance Williams (mipmap,
+        shadow map), Garland Stern (animation system) cũng ở đây. NYIT không bao giờ làm xong <em>Tubby</em>, nhưng đã
+        sản sinh hơn một chục ý tưởng cốt lõi và đào tạo một thế hệ.</p>
+
+      <h3>Trạm 03 — Lucasfilm Computer Division (1979–1986)</h3>
+      <p>Năm 1979, <strong>George Lucas</strong> — đang xây Industrial Light &amp; Magic — tuyển Catmull và phần lớn
+        nhóm NYIT về Lucasfilm Computer Division. Mục tiêu: dùng đồ hoạ máy tính cho hiệu ứng phim sống. Tại trạm này,
+        danh sách thành viên lên đến điểm nóng nhất của lịch sử graphics: Catmull, Alvy Ray Smith, <strong>Loren
+          Carpenter</strong> (nổi tiếng với <em>Vol Libre</em> 1980 — phim ngắn fractal núi đầu tiên), Tom Duff, Thomas
+        Porter (ra <em>Porter–Duff alpha compositing</em> 1984), Bill Reeves, Rob Cook, <strong>Pat Hanrahan</strong>,
+        Eben Ostby, Sam Leffler. Năm 1984, Catmull tuyển một hoạ sĩ trẻ vừa bị Disney sa thải vì quá ám ảnh CG:
+        <strong>John Lasseter</strong>. Đó là khoảnh khắc chuyển hoá lớn nhất giữa hai dòng.
+      </p>
+
+      <h3>Trạm 04 — Pixar độc lập (1986–1995)</h3>
+      <p>Năm 1986, Lucasfilm bán bộ phận này. Pixar Inc. ra đời, ban đầu sống bằng việc bán Pixar Image Computer (một
+        workstation chuyên dụng), về sau bằng quảng cáo TV và bán phần mềm RenderMan. Trong gần một thập kỷ, Pixar không
+        kiếm đủ tiền — nhưng dưới sức ép thương mại, nhóm hoàn thiện hai thứ: <strong>RenderMan</strong> như một sản
+        phẩm thực sự (1989 release) và <strong>CAPS</strong> như một dịch vụ cho Disney (1990). Cả hai đặt nền cho hợp
+        đồng làm Toy Story ký năm 1991, ra mắt 1995.</p>
+
+      <figure class="figure" style="max-width: 480px; margin-left: 0;">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/4/4e/Pixar_Image_computer_and_Sun_1_workstation.jpg"
+          alt="Pixar Image Computer cạnh một workstation Sun-1, trưng bày tại Computer History Museum" loading="lazy">
+        <figcaption>
+          <span class="caption-title">Pixar Image Computer (phải) cạnh workstation Sun-1 (trái) — sản phẩm thương mại
+            đầu tay nuôi Pixar những năm trước Toy Story, trưng bày tại Computer History Museum.</span>
+          <span class="caption-credit">Ảnh: Seiya Ishibashi &middot; 19 / 03 / 2016 &middot; <a
+              href="https://commons.wikimedia.org/wiki/File:Pixar_Image_computer_and_Sun_1_workstation.jpg"
+              target="_blank" rel="noopener">Wikimedia Commons</a> &middot; CC BY 2.0</span>
+        </figcaption>
+      </figure>
+
+      <h3>Đội nòng cốt</h3>
+
+      <div class="people-grid">
+        <div class="person has-photo">
+          <figure>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/e/e5/Edwin_Catmull.png" alt="Edwin Catmull"
+              loading="lazy">
+          </figure>
+          <div class="person-body">
+            <h4>Edwin Catmull</h4>
+            <div class="role">Toán học · Kiến trúc · Quản trị kỹ thuật</div>
+            <p>PhD Utah 1974. Cha đẻ z-buffer, texture mapping, Bézier subdivision. Lãnh đạo phòng lab từ NYIT đến
+              Pixar. Phong cách: thầm lặng, kỷ luật, nói rất ít nhưng quyết định gần như mọi hướng kỹ thuật.</p>
+          </div>
+        </div>
+        <div class="person has-photo">
+          <figure>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/9/95/Alvy_Ray_Smith_Closeup_Portrait.jpg"
+              alt="Alvy Ray Smith" loading="lazy">
+          </figure>
+          <div class="person-body">
+            <h4>Alvy Ray Smith</h4>
+            <div class="role">Màu · Paint · Đồng sáng lập</div>
+            <p>Gốc Xerox PARC. Đến NYIT 1975. Nghiên cứu mô hình màu HSV, paint systems, alpha channel (ý tưởng đầu của
+              ông năm 1977). Đồng sáng lập Pixar 1986. Người bổ sung nghệ thuật vào toán học của Catmull.</p>
+          </div>
+        </div>
+        <div class="person">
+          <h4>Loren Carpenter</h4>
+          <div class="role">Fractal · Reyes · Atmospherics</div>
+          <p>Cựu kỹ sư Boeing. <em>Vol Libre</em> (1980) — phim fractal núi của ông được Catmull xem ở SIGGRAPH và lập
+            tức tuyển. Đồng tác giả Reyes. Sau này phát triển hệ thống lấy mẫu ngẫu nhiên cho production renderer.</p>
+        </div>
+        <div class="person has-photo">
+          <figure>
+            <img
+              src="https://upload.wikimedia.org/wikipedia/commons/0/07/Pat_Hanrahan_Tableau_Customer_Conference_2009.jpg"
+              alt="Pat Hanrahan" loading="lazy">
+          </figure>
+          <div class="person-body">
+            <h4>Pat Hanrahan</h4>
+            <div class="role">Shading · Ngôn ngữ · Lý thuyết</div>
+            <p>Đến Pixar 1986. Kiến trúc sư trưởng RenderMan Interface và RSL. Sau này về Stanford, đoạt Turing Award
+              2019 (cùng Catmull). Phong cách: tư duy như một nhà ngôn ngữ học của ánh sáng.</p>
+          </div>
+        </div>
+        <div class="person">
+          <h4>William Reeves</h4>
+          <div class="role">Particle · Mô phỏng · Animation tools</div>
+          <p>Đến từ U Toronto. Phát minh particle systems (1982). Sau này dẫn dắt mảng simulation và viết phần lớn
+            animation system của Pixar — công cụ Lasseter dùng để dàn dựng nhân vật.</p>
+        </div>
+        <div class="person">
+          <h4>Robert L. Cook</h4>
+          <div class="role">Shading · Sampling · Reyes</div>
+          <p>Đồng tác giả "Distributed Ray Tracing" (1984) và Reyes (1987). Cha đẻ của programmable shading — ý tưởng để
+            hoạ sĩ viết vật liệu — sau này được Hanrahan công thức hoá thành RSL.</p>
+        </div>
+        <div class="person">
+          <h4>Tom Duff &amp; Thomas Porter</h4>
+          <div class="role">Compositing · Toán pixel</div>
+          <p>Tác giả các <em>Porter–Duff operators</em> (1984) — cơ sở toán học của mọi alpha compositing hiện đại. Là
+            lý do bạn có thể ghép nhiều layer trong Photoshop, After Effects, hay bất cứ trình edit video nào.</p>
+        </div>
+        <div class="person has-photo">
+          <figure>
+            <img src="https://upload.wikimedia.org/wikipedia/commons/a/a7/John_Lasseter_Sonoma_2017.jpg"
+              alt="John Lasseter" loading="lazy">
+          </figure>
+          <div class="person-body">
+            <h4>John Lasseter</h4>
+            <div class="role">Hoạ sĩ · Đạo diễn · Cầu nối Disney</div>
+            <p>Cựu animator Disney (CalArts), bị sa thải 1983 vì cổ vũ dùng CG. Catmull tuyển vào Lucasfilm 1984. Đạo
+              diễn <em>André &amp; Wally B.</em>, <em>Luxo Jr.</em>, <em>Tin Toy</em>, <em>Knick Knack</em>, rồi <em>Toy
+                Story</em>. Người duy nhất trong nhóm xuất thân thuần nghệ thuật.</p>
+          </div>
+        </div>
+      </div>
+
+      <h3>Khi kỹ sư gặp nghệ sĩ</h3>
+
+      <p>Trước tháng 11/1984, các "phim" của nhóm — <em>The Works</em>, <em>The Road to Point Reyes</em> — đẹp nhưng
+        trống: hình học sắc nét, ánh sáng đúng vật lý, nhưng không nhân vật, không câu chuyện. Catmull và Smith nhận ra
+        điểm gãy: phòng lab có đủ công cụ, mà không có ai biết dùng công cụ ấy để kể chuyện. Tuyển một animator Disney
+        vào một phòng đầy tiến sĩ là một rủi ro văn hoá — nhưng Catmull tin chắc một điều: <em>"không có nghệ sĩ thì
+          không có phim"</em>.</p>
+
+      <p>Lasseter hoà nhập theo cách không ai ngờ tới. Ông không học viết code, nhưng học cách <em>cảm</em> được giới
+        hạn của từng renderer. Khi Reeves giải thích particle systems làm được gì, Lasseter nghĩ ra cảnh tuyết rơi. Khi
+        Reyes hỗ trợ motion blur, ông viết <em>Luxo Jr.</em> — một phim hai phút mà mọi cảnh đều thiết kế đúng vào điểm
+        mạnh của renderer.</p>
+
+      <p>Chiều ngược lại còn đắt giá hơn: mỗi yêu cầu nghệ thuật của Lasseter sinh ra một bài toán kỹ thuật mới. Ông
+        muốn ánh đèn phản chiếu trên sàn — Cook viết shader gương. Ông muốn em bé trong <em>Tin Toy</em> có biểu cảm
+        thật — đội của Reeves viết bộ deformer mềm cho khuôn mặt. Mỗi cuộc trao đổi như thế đẩy cả hai phía tiến lên một
+        bậc.</p>
+
+      <p>Cách làm việc ấy dần kết tinh thành một quy tắc tổ chức tại Pixar: <strong>mỗi tính năng kỹ thuật mới phải gắn
+          với một cảnh phim cụ thể</strong>, không bao giờ phát triển trong chân không. Đây là di sản về cấu trúc — quan
+        trọng ngang với di sản về thuật toán mà nhóm để lại.</p>
+    </section>
+
+    <!-- ============ PULL QUOTE 2 ============ -->
+    <div class="pull-quote">
+      Chúng tôi chưa từng tin rằng thuật toán tự nó có thể tạo ra phim. Chúng tôi đợi John suốt nhiều năm, bởi công nghệ
+      chỉ biết cách vẽ — còn phải có ai đó chỉ cho nó biết nên vẽ điều gì.
+      <span class="pull-quote-attr">Edwin Catmull · phỏng vấn 2008</span>
+    </div>
+
+    <!-- ============ SECTION 5: TOY STORY AS SYNTHESIS ============ -->
+    <section>
+      <span class="section-tag">Phần 05 &middot; Đỉnh Cao Tổng Hợp</span>
+      <h2><span class="num">V.</span>Toy Story Như Một Phép Cộng</h2>
+
+      <p>Khi Toy Story ra rạp ngày 22/11/1995, không có một <em>đột phá đơn lẻ</em> nào trong phim mà chưa từng có trong
+        một bài SIGGRAPH trước đó. Mỗi mảnh đã hoạt động — nhiều mảnh đã hoạt động từ một thập kỷ trước. Cái mới của Toy
+        Story là sự <strong>đồng hoạt động ở quy mô film</strong>: 1.561 cảnh, 76 phút, 114.240 frame, mỗi frame mất
+        4–13 giờ render trên server farm 117 máy Sun. Bảng dưới đây ghép từng công nghệ với cách nó xuất hiện trong phim
+        cuối.</p>
+
+      <figure class="figure" style="max-width: 420px; margin-left: 0;">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/d/dd/Sun_Microsystems_SPARCstation_10.jpg"
+          alt="Sun Microsystems SPARCstation 10, workstation tiêu biểu của render farm thập niên 1990" loading="lazy">
+        <figcaption>
+          <span class="caption-title">Sun SPARCstation 10 (~1993) — workstation tiêu biểu cho thế hệ Sun mà render farm
+            117 máy Pixar dùng để render Toy Story.</span>
+          <span class="caption-credit">Ảnh: Adrian Cockcroft &middot; 03 / 12 / 2017 &middot; <a
+              href="https://commons.wikimedia.org/wiki/File:Sun_Microsystems_SPARCstation_10.jpg" target="_blank"
+              rel="noopener">Wikimedia Commons</a> &middot; CC BY-SA 4.0</span>
+        </figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="synth-table">
+          <caption>Bảng 1 — Mỗi công nghệ nền tảng và vai trò cụ thể trong Toy Story</caption>
+          <thead>
+            <tr>
+              <th>Công nghệ (năm phát minh)</th>
+              <th>Xuất hiện trong Toy Story (1995)</th>
+              <th>Nếu thiếu thì sao?</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Texture mapping (1974)</td>
+              <td>Áo sơ mi caro Woody, nhãn dán Buzz, chữ trên hộp đồ chơi, vân gỗ sàn nhà Andy</td>
+              <td>Mọi bề mặt là nhựa trắng đơn sắc</td>
+            </tr>
+            <tr>
+              <td>Bề mặt Bézier / NURBS (1974)</td>
+              <td>Toàn bộ hình học nhân vật; mũ nhựa, bụng tròn, đầu khớp của các đồ chơi</td>
+              <td>Phải dùng hàng triệu đa giác — không khả thi</td>
+            </tr>
+            <tr>
+              <td>Z-buffer (1974)</td>
+              <td>Mọi cảnh có chiều sâu — đồ chơi xếp lớp trong phòng Andy, đường phố nhiều xe</td>
+              <td>Vật thể xuyên qua nhau ngẫu nhiên</td>
+            </tr>
+            <tr>
+              <td>Anti-aliasing (1977)</td>
+              <td>Cạnh sắc của Buzz, dây thừng, các chữ in nhỏ trên đồ chơi không bị răng cưa</td>
+              <td>Khung hình rung và lấp lánh khi chuyển động</td>
+            </tr>
+            <tr>
+              <td>Reyes (1987)</td>
+              <td><strong>Toàn bộ phim</strong> — đóng gói trong PRMan, render trên 117 máy Sun</td>
+              <td>Không thể render film độ phân giải trong ngân sách</td>
+            </tr>
+            <tr>
+              <td>Particle systems (1982)</td>
+              <td>Lửa tên lửa Buzz, bụi sao, khói động cơ xe tải Pizza Planet, hơi nước</td>
+              <td>Không có hiệu ứng "mềm" nào — mọi thứ là vật thể cứng</td>
+            </tr>
+            <tr>
+              <td>Motion blur (1984)</td>
+              <td>Buzz vẫy tay, Woody xoay đầu, xe lao trong cảnh rượt đuổi cuối phim</td>
+              <td>Mọi chuyển động trông như stop-motion thập niên 1960</td>
+            </tr>
+            <tr>
+              <td>Alpha compositing — Porter–Duff (1984)</td>
+              <td>Ghép layer hậu kỳ — bóng đổ, ánh sáng cửa sổ, hiệu ứng đặc biệt</td>
+              <td>Mọi thứ phải render một lần — không sửa được</td>
+            </tr>
+            <tr>
+              <td>RenderMan / RSL (1988)</td>
+              <td>Mọi vật liệu (nhựa, kim loại, vải, da, gỗ) là một shader RSL viết tay</td>
+              <td>Hoạ sĩ phải sửa C++ cho mỗi vật liệu mới</td>
+            </tr>
+            <tr>
+              <td>CAPS pipeline (1990)</td>
+              <td>Quan hệ tin cậy Disney → hợp đồng Toy Story → ngân sách 30 triệu USD</td>
+              <td>Pixar không có nhà tài trợ; Toy Story không bao giờ được sản xuất</td>
+            </tr>
+            <tr>
+              <td>Animation system Reeves &amp; team (1985+)</td>
+              <td>Buzz và Woody có hơn 700 motion controllers; Buzz một mình có 100 trên mặt</td>
+              <td>Lasseter không có công cụ để kể chuyện — chỉ có hình học cứng</td>
+            </tr>
+            <tr>
+              <td>Engineer–artist coupling (1984)</td>
+              <td>Mỗi nhóm hoạ sĩ ngồi cạnh một nhóm kỹ sư — feedback loop đóng từng tuần</td>
+              <td>Không có cách dịch yêu cầu nghệ thuật thành tính năng kỹ thuật</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Hai cột "không có thì sao" là điểm dễ bị bỏ qua nhất. Toy Story không tồn tại như một sản phẩm có thể thiếu một
+        mảnh. Đó là một <em>vector</em> trong không gian các điều kiện cần — và tất cả các thành phần cùng phải đạt một
+        ngưỡng kỹ thuật và tổ chức cụ thể, đồng thời. Phải đợi đến 1995 vì đó là điểm sớm nhất tất cả các đường cong
+        cùng giao nhau trên ngưỡng cần thiết.</p>
+
+      <h3>Số liệu sản xuất Toy Story</h3>
+
+      <div class="stats-grid">
+        <div class="stat">
+          <span class="stat-number">114k</span>
+          <span class="stat-label">Frame được render<br>(76 phút × 24fps)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">800k</span>
+          <span class="stat-label">CPU-giờ render<br>(trên 117 máy Sun)</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">~13h</span>
+          <span class="stat-label">Render trung bình<br>cho frame nặng nhất</span>
+        </div>
+        <div class="stat">
+          <span class="stat-number">~700</span>
+          <span class="stat-label">Motion controllers<br>cho mỗi nhân vật chính</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ SECTION 6: BÀI HỌC ============ -->
+    <section>
+      <span class="section-tag">Phần 06 &middot; Bài Học Từ Đường Dài</span>
+      <h2><span class="num">VI.</span>Bảy Bài Học Cho Một Phòng Lab Sống Đủ Lâu</h2>
+
+      <p>Câu chuyện 1974–1995 là một trong những ví dụ rõ ràng nhất về <em>R&amp;D dài hạn có chủ đích</em>. Không phải
+        nghiên cứu thuần khiết, không phải kỹ thuật ngắn hạn — mà là một mục tiêu sản phẩm xa (phim hoạt hình hoàn toàn
+        CG) được giữ liên tục trong suốt hai thập kỷ qua bốn tổ chức và nhiều biến động tài chính. Một số quan sát tổng
+        hợp:</p>
+
+      <ol class="reco-list">
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Một mục tiêu sản phẩm đủ xa</h4>
+            <p>Catmull viết trong nhật ký 1974: "Tôi muốn làm một phim hoàn chỉnh bằng máy tính." Câu đó không thay đổi
+              qua bốn tổ chức. Mỗi quyết định kỹ thuật được kiểm tra ngược lại câu đó: bài toán này có dẫn tới phim được
+              không? Thiếu mục tiêu này, phòng lab sẽ tan vào 50 hướng nghiên cứu rời rạc.</p>
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Continuity của con người quan trọng hơn continuity của tổ chức</h4>
+            <p>Phòng lab dịch chuyển bốn lần — Utah, NYIT, Lucasfilm, Pixar — nhưng Catmull, Smith, Reeves, Carpenter,
+              Cook ở cùng nhau qua ba lần dịch chuyển cuối. Tổ chức là phương tiện; con người là phần tử cố định. Một dự
+              án 20 năm chỉ tồn tại nếu nhân sự cốt lõi không tan rã giữa các pha.</p>
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Đặt nghệ sĩ ngồi chung với kỹ sư</h4>
+            <p>Sự kiện tuyển Lasseter (1984) thoạt nhìn không hợp lý — một phòng đầy PhD tuyển một animator bị Disney sa
+              thải. Nhưng đó là quyết định cấu trúc nhất trong lịch sử Pixar. Thiếu Lasseter, các thuật toán không có
+              ngữ pháp kể chuyện; thừa Lasseter mà thiếu phòng lab, không có công cụ để diễn đạt. Cặp "kỹ sư + nghệ sĩ"
+              cần được thiết kế chủ động, không phải hy vọng.</p>
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Mỗi tính năng cần một bài toán cụ thể</h4>
+            <p>Reyes ra đời cho stained-glass knight; motion blur ra đời cho Luxo Jr.; subdivision ra đời cho Geri's
+              Game. Khi tính năng được phát triển trừu tượng, nó thường giải sai bài toán. Khi nó gắn với một cảnh phim
+              cụ thể, nó luôn dùng được. Đây là lý do "tech demo" tốt hơn "research prototype" trong môi trường ứng
+              dụng.</p>
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Sản phẩm thương mại là điều kiện sống còn</h4>
+            <p>Pixar không kiếm được tiền từ phim trong gần một thập kỷ. Cái cứu họ là Pixar Image Computer (1986),
+              quảng cáo TV (1986–1992), RenderMan bán cho ILM/DreamWorks (1989+), CAPS cho Disney (1990). Sản phẩm trung
+              gian không chỉ là dòng tiền — chúng còn là nơi đội kỹ thuật kiểm thử ý tưởng trên người dùng thật trước
+              khi áp lên phim của chính mình.</p>
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Đặc tả tồn tại lâu hơn mọi implementation</h4>
+            <p>Trong suốt lịch sử Pixar, phần mềm RenderMan đã nhiều lần thay đổi kiến trúc bên trong. Có giai đoạn nó
+              xoay quanh REYES, có giai đoạn dùng PhotoRealistic RenderMan, và ngày nay chuyển mạnh sang path tracing.
+              Nhưng thứ tồn tại xuyên suốt các thế hệ ấy lại không phải renderer cụ thể nào, mà là <em>RenderMan
+                Interface Specification</em> — bản đặc tả do Pat Hanrahan thiết kế.</p>
+            <p>Một đặc tả tốt cho phép toàn bộ hệ thống phía trên — pipeline, shader, asset, workflow của artist — tiếp
+              tục hoạt động ngay cả khi engine bên dưới bị thay thế hoàn toàn. Vì thế, tài sản kỹ thuật bền nhất của
+              Pixar không phải một executable hay renderer cụ thể, mà là một interface ổn định đủ mạnh để nhiều thế hệ
+              công nghệ khác nhau cùng phát triển phía sau nó.
+          </div>
+        </li>
+
+        <li class="reco-item">
+          <div class="reco-content">
+            <h4>Cho công nghệ đủ thời gian để trưởng thành</h4>
+            <p>Toy Story xuất hiện đúng năm 1995 không phải ngẫu nhiên: đó là điểm sớm nhất mà chi phí render, độ tin
+              cậy của RenderMan, năng lực animation system, niềm tin của Disney, và ngân sách workstation của Pixar cùng
+              đạt ngưỡng. Mỗi đường cong di chuyển chậm; mục tiêu là <em>không gãy</em> trước điểm giao chứ không phải
+              tăng tốc một đường riêng. Nhiều dự án 20 năm thất bại không vì khoa học sai mà vì ngân sách hết trước khi
+              các đường cong gặp nhau.</p>
+          </div>
+        </li>
+      </ol>
+    </section>
+
+    <!-- ============ SECTION 7: KẾT LUẬN ============ -->
+    <section>
+      <span class="section-tag">Kết Luận</span>
+      <h2><span class="num">VII.</span>Năm 1995 — Sự Giao Thoa Của Hai Dòng Tiến Hoá</h2>
+
+
+      <p>Khi xem Toy Story hôm nay, người ta dễ nghĩ đây là một bộ phim “xuất hiện hoàn chỉnh” từ một studio non trẻ.
+        Thực tế gần như ngược lại: bộ phim là <em>điểm hội tụ</em> của hai dòng tiến hoá đã đan xen suốt hơn hai thập
+        kỷ.</p>
+
+      <p>Hai mươi mốt năm trước khi Buzz Lightyear cất tiếng nói đầu tiên, một nhóm chỉ khoảng hơn mười con người đã đi
+        qua bốn môi trường khác nhau — Utah, NYIT, Lucasfilm và cuối cùng là Pixar. Song song với hành trình ấy, các bài
+        toán nền tảng của computer graphics cũng lần lượt được giải quyết: từ biểu diễn bề mặt cong, hidden surface
+        removal, texture mapping và motion blur, cho tới sampling, shading và kiến trúc render quy mô lớn. Mỗi ý tưởng
+        ban đầu chỉ tồn tại như một paper SIGGRAPH độc lập; mãi đến năm 1995, tất cả chúng mới thực sự vận hành cùng
+        nhau trong một bộ phim hoàn chỉnh.</p>
+      <p>Khoảnh khắc John Lasseter gia nhập Pixar năm 1984 cũng là thời điểm hai dòng tiến hoá ấy giao nhau. Từ đó,
+        phòng lab của các kỹ sư không còn chỉ theo đuổi bài toán thuật toán, mà bắt đầu học cách phục vụ nhịp điệu điện
+        ảnh, cảm xúc nhân vật và ngôn ngữ kể chuyện.</p>
+
+      <p>Toy Story xuất hiện vào năm 1995 không phải vì một phát minh đơn lẻ hay một thiên tài duy nhất. Nó chỉ có thể
+        ra đời khi bốn điều cùng tồn tại đủ lâu trong cùng một hệ thống: một mục tiêu xa không đổi, một nhóm lõi không
+        tan rã, những sản phẩm trung gian đủ để nuôi công nghệ sống tiếp, và một cuộc gặp chủ động giữa kỹ sư với nghệ
+        sĩ.</p>
+      <p>Phần lớn các dự án dài hạn không bao giờ đi đến được khoảnh khắc hội tụ như vậy — không chỉ vì bài toán kỹ
+        thuật quá khó, mà còn vì con người, tổ chức và thời điểm hiếm khi giữ được nhịp cùng nhau đủ lâu.</p>
+    </section>
+
+    <!-- ============ TÀI LIỆU THAM KHẢO ============ -->
+    <section class="references">
+      <h2>Tài Liệu Tham Khảo Chọn Lọc</h2>
+      <ol>
+        <li>Catmull E. <em>A Subdivision Algorithm for Computer Display of Curved Surfaces.</em> PhD Thesis, University
+          of Utah, 1974.</li>
+
+        <li>Catmull E, Smith AR. <em>3-D Transformations of Images in Scanline Order.</em> SIGGRAPH 1980.</li>
+
+        <li>Cook RL, Carpenter L, Catmull E. <em>The Reyes Image Rendering Architecture.</em> SIGGRAPH
+          1987;21(4):95–102.</li>
+
+        <li>Cook RL, Porter T, Carpenter L. <em>Distributed Ray Tracing.</em> SIGGRAPH 1984;18(3):137–145.</li>
+
+        <li>Reeves WT. <em>Particle Systems — A Technique for Modeling a Class of Fuzzy Objects.</em> SIGGRAPH
+          1983;17(3):359–375.</li>
+
+        <li>Hanrahan P, Lawson J. <em>A Language for Shading and Lighting Calculations.</em> SIGGRAPH
+          1990;24(4):289–298.</li>
+
+        <li>Pixar Animation Studios. <em>The RenderMan Interface Specification, Version 3.1.</em> September 1989 / 1995
+          revision.</li>
+
+        <li>Carpenter L. <em>Vol Libre.</em> SIGGRAPH 1980 film show — phim ngắn fractal núi đầu tiên.</li>
+
+        <li>Porter T, Duff T. <em>Compositing Digital Images.</em> SIGGRAPH 1984;18(3):253–259.</li>
+
+        <li>Catmull E, Clark J. <em>Recursively generated B-spline surfaces on arbitrary topological meshes.</em>
+          Computer-Aided Design 1978;10(6):350–355.</li>
+
+        <li>DeRose T, Kass M, Truong T. <em>Subdivision Surfaces in Character Animation.</em> SIGGRAPH 1998;85–94.</li>
+
+        <li>Crow FC. <em>The Aliasing Problem in Computer-Generated Shaded Images.</em> Communications of the ACM
+          1977;20(11):799–805.</li>
+
+        <li>Williams L. <em>Pyramidal Parametrics.</em> SIGGRAPH 1983 — kỹ thuật mipmap.</li>
+
+        <li>Catmull E, Wallace A. <em>Creativity, Inc.</em> Random House, 2014 — hồi ký nội bộ Pixar 1974–2014.</li>
+
+        <li>Smith AR. <em>A Pixel Is Not a Little Square.</em> Microsoft Technical Memo 6, 1995 — bài luận kinh điển.
+        </li>
+
+        <li>Paik K. <em>To Infinity and Beyond! The Story of Pixar Animation Studios.</em> Chronicle Books, 2007.</li>
+
+        <li>Price DA. <em>The Pixar Touch: The Making of a Company.</em> Knopf, 2008.</li>
+
+        <li>Levoy M. <em>Pat Hanrahan: A Retrospective.</em> Stanford CS Department, 2019 (Turing Award biography).</li>
+
+        <li>Pixar / Disney. <em>The Computer Animation Production System (CAPS).</em> Internal whitepaper, 1990; áp dụng
+          đầu tiên trong <em>The Rescuers Down Under</em> (1990).</li>
+
+        <li>Apodaca AA, Gritz L (eds.). <em>Advanced RenderMan: Creating CGI for Motion Pictures.</em> Morgan Kaufmann,
+          2000.</li>
+      </ol>
+
+      <h3 style="margin-top: 2.5rem; font-family: 'Fraunces', serif; font-size: 1.15rem; color: var(--ink);">Tín dụng
+        hình ảnh</h3>
+      <ol style="padding-left: 2rem; columns: 2; column-gap: 2rem; margin-top: 0.8rem;">
+        <li><em>Pixar HQ Emeryville, California.</em> Sharon Hahn Darlin, 30/04/2016. <a
+            href="https://commons.wikimedia.org/wiki/File:Pixar_HQ_Emeryville,_California.jpg" target="_blank"
+            rel="noopener">Wikimedia Commons</a> &middot; CC BY 2.0.</li>
+
+        <li><em>Ivan Sutherland at CHM</em> (sinh nhật 70 tuổi tại Computer History Museum). Dick Lyon, 22/05/2008. <a
+            href="https://commons.wikimedia.org/wiki/File:Ivan_Sutherland_at_CHM.jpg" target="_blank"
+            rel="noopener">Wikimedia Commons</a> &middot; CC BY-SA 3.0 / GFDL.</li>
+
+        <li><em>Edwin Catmull.</em> Anesanjosee, 01/12/2023. <a
+            href="https://commons.wikimedia.org/wiki/File:Edwin_Catmull.png" target="_blank" rel="noopener">Wikimedia
+            Commons</a> &middot; CC BY-SA 4.0.</li>
+
+        <li><em>Alvy Ray Smith Closeup Portrait.</em> Tự chụp bởi Alvy Ray Smith, 08/02/2007. <a
+            href="https://commons.wikimedia.org/wiki/File:Alvy_Ray_Smith_Closeup_Portrait.jpg" target="_blank"
+            rel="noopener">Wikimedia Commons</a> &middot; CC BY-SA 3.0.</li>
+
+        <li><em>Pat Hanrahan, Tableau Customer Conference 2009.</em> Francois Lamotte, 22/07/2009. <a
+            href="https://commons.wikimedia.org/wiki/File:Pat_Hanrahan_Tableau_Customer_Conference_2009.jpg"
+            target="_blank" rel="noopener">Wikimedia Commons</a> &middot; CC BY 2.0.</li>
+
+        <li><em>John Lasseter Sonoma 2017.</em> TaurusEmerald, 25/06/2017. <a
+            href="https://commons.wikimedia.org/wiki/File:John_Lasseter_Sonoma_2017.jpg" target="_blank"
+            rel="noopener">Wikimedia Commons</a> &middot; CC BY-SA 4.0.</li>
+      </ol>
+
+      <p style="margin-top: 1.2rem; font-size: 0.78rem; color: var(--ink-fade); font-style: italic;">Tất cả ảnh chân
+        dung sử dụng trong báo cáo là ảnh hiện đại của các nhân vật, được cấp phép tự do trên Wikimedia Commons. Các bộ
+        phim, demo, và artefact lịch sử được nhắc tới (Catmull's Hand 1972, Vol Libre 1980, Genesis Effect 1982, André
+        &amp; Wally B 1984, Luxo Jr 1986, Tin Toy 1988, Toy Story 1995) thuộc bản quyền của Pixar / Disney / Lucasfilm /
+        Paramount và không được nhúng trực tiếp; xem tại các bản chính thức hoặc Internet Archive.</p>
+    </section>
+
+  </div>
+
+  <!-- ============ FOOTER ============ -->
+  <footer>
+    <p>Báo cáo lịch sử công nghệ &middot; Tổng hợp từ SIGGRAPH proceedings, hồi ký Pixar, và các bài phỏng vấn công khai
+      &middot; Cập nhật 09 / 05 / 2026</p>
+    <p>Tài liệu mang tính lịch sử &middot; Trọng tâm: khoa học và con người kỹ thuật</p>
+  </footer>
+
+  <script>
+    /* ============================================
+       Two-track interactive timeline
+       ============================================ */
+
+    const MILESTONES = [
+      /* ===== TECH ===== */
+      {
+        year: "1974", track: "tech", title: "Texture mapping & Bézier",
+        blurb: "Catmull · luận án Utah · ánh xạ ảnh 2D lên bề mặt cong",
+        problem: "Bề mặt cong cần hàng triệu đa giác để mịn; bề mặt mịn lại trống không có hoạ tiết — cần một cách gắn ảnh 2D lên hình học 3D.",
+        solution: "Catmull chia đệ quy patch Bézier đến nhỏ hơn pixel; mỗi điểm bề mặt có toạ độ (u,v) trỏ vào một ảnh — đó là texture mapping.",
+        first: "Bàn tay 3D của Catmull (1972), xuất hiện trong Futureworld (1976).",
+        toystory: "Hình học nhân vật được dựng bằng NURBS/Bézier patches; áo caro Woody, nhãn dán Buzz là texture maps."
+      },
+      {
+        year: "1974", track: "tech", title: "Z-buffer",
+        blurb: "Catmull · giải bài toán hidden surface bằng bộ đệm độ sâu",
+        problem: "Khi nhiều bề mặt chồng nhau, pixel phải biết bề mặt nào ở gần camera nhất.",
+        solution: "Lưu một giá trị độ sâu cho mỗi pixel; chỉ ghi lên nếu fragment mới gần hơn. Đơn giản, song song hoá tốt, làm chuẩn cho mọi GPU sau này.",
+        first: "Triển khai đầu tiên trong môi trường Utah/NYIT thập niên 1970s.",
+        toystory: "Nền tảng vô hình của mọi cảnh — không z-buffer thì các đồ chơi xuyên qua nhau ngẫu nhiên."
+      },
+      {
+        year: "1977", track: "tech", title: "Anti-aliasing",
+        blurb: "Crow · siêu lấy mẫu để khử răng cưa cạnh",
+        problem: "Cạnh hình học rasterised xuất hiện răng cưa; chuyển động làm chúng rung và lấp lánh.",
+        solution: "Frank Crow (1977) đề xuất supersampling: lấy nhiều mẫu trong mỗi pixel rồi trung bình. Sau này phát triển thành stochastic sampling trong Reyes.",
+        first: "Phim ngắn nội bộ NYIT cuối thập niên 1970s.",
+        toystory: "Cạnh sắc của Buzz, dây thừng, chữ in nhỏ trên hộp đồ chơi — không bị răng cưa khi chuyển động."
+      },
+      {
+        year: "1982", track: "tech", title: "Particle systems",
+        blurb: "Reeves · Genesis Effect, Star Trek II",
+        problem: "Lửa, khói, bụi, nước — đối tượng \"mờ\" không có ranh giới hình học rõ — không thể mô hình hoá bằng đa giác.",
+        solution: "Reeves biểu diễn chúng bằng đám điểm phát sinh thủ tục, mỗi điểm có chu kỳ sống, hướng, tốc độ riêng. Bài SIGGRAPH 1983 trở thành kinh điển.",
+        first: "Genesis Effect trong Star Trek II: The Wrath of Khan (1982) — phân cảnh CG hoàn chỉnh đầu tiên trong phim chiếu rạp.",
+        toystory: "Lửa tên lửa Buzz, bụi sao, khói động cơ xe Pizza Planet, hơi nước."
+      },
+      {
+        year: "1984", track: "tech", title: "Distributed ray tracing",
+        blurb: "Cook · Porter · Carpenter · motion blur, DOF, soft shadow",
+        problem: "Mọi frame CG sắc nét tuyệt đối — chuyển động trông giật như stop-motion.",
+        solution: "Phân phối tia trong cả không gian, thời gian, và khẩu độ ống kính → motion blur, depth of field, soft shadows xuất hiện tự nhiên.",
+        first: "Reel kỹ thuật 1984; ứng dụng đầu tiên trong sản phẩm là Luxo Jr. (1986).",
+        toystory: "Buzz vẫy tay, Woody xoay đầu, xe lao trong cảnh rượt đuổi cuối phim — không motion blur thì mọi chuyển động đều rung."
+      },
+      {
+        year: "1984", track: "tech", title: "Porter–Duff compositing",
+        blurb: "Toán pixel cho ghép layer alpha",
+        problem: "Cần ghép nhiều render layer (foreground, background, effects) một cách đúng vật lý với alpha.",
+        solution: "Porter & Duff định nghĩa 12 toán tử compositing (over, in, out, atop, xor…) — cơ sở toán học của mọi alpha compositing hiện đại.",
+        first: "Lập tức được dùng trong pipeline Lucasfilm; sau này là Photoshop, After Effects, Nuke.",
+        toystory: "Hậu kỳ Toy Story: bóng đổ, ánh sáng cửa sổ, hiệu ứng đặc biệt được ghép layer-by-layer dùng Porter–Duff."
+      },
+      {
+        year: "1987", track: "tech", title: "Reyes architecture",
+        blurb: "Cook · Carpenter · Catmull · renderer film-grade",
+        problem: "Render film độ phân giải với hàng triệu primitive, shading phức tạp, motion blur — trong ngân sách bộ nhớ và thời gian sản xuất.",
+        solution: "Chia hình học thành micropolygons nửa pixel; lấy mẫu ngẫu nhiên; tách shading khỏi visibility. Bài SIGGRAPH 1987 định hình gần như toàn bộ thế hệ offline production renderer thời CGI cổ điển.",
+        first: "André & Wally B. (1984), Stained-Glass Knight trong Young Sherlock Holmes (1985), Luxo Jr. (1986).",
+        toystory: "Reyes CHÍNH LÀ renderer của Toy Story (đóng gói trong PhotoRealistic RenderMan)."
+      },
+      {
+        year: "1988", track: "tech", title: "RenderMan Interface Spec",
+        blurb: "Hanrahan · ngôn ngữ shader cho hoạ sĩ",
+        problem: "Mỗi studio tự viết renderer riêng; không có giao diện chung; hoạ sĩ không có ngôn ngữ để mô tả vật liệu mà không sửa C++.",
+        solution: "Hanrahan dẫn đầu thiết kế RenderMan Interface — tách mô tả cảnh khỏi cài đặt — cộng với RenderMan Shading Language (RSL) cho shader thủ tục.",
+        first: "Tin Toy (1988) — phim ngắn CG đầu tiên đoạt Oscar Best Animated Short.",
+        toystory: "Toàn bộ pipeline Toy Story chạy trên RenderMan; mọi vật liệu là một shader RSL."
+      },
+      {
+        year: "1990", track: "tech", title: "CAPS — ink-and-paint số",
+        blurb: "Pixar × Disney · pipeline số cho hoạt hình truyền thống",
+        problem: "Quy trình ink-and-paint truyền thống của Disney chậm, đắt, giới hạn số màu và lớp.",
+        solution: "Pixar xây CAPS cho Disney: quét bản vẽ chì, tô màu số, ghép layer, in lại film. Lần đầu một phim hoạt hình truyền thống có pipeline số hoàn chỉnh.",
+        first: "The Rescuers Down Under (1990) — phim đầu tiên không dùng cel; sau đó Beauty and the Beast, Aladdin, The Lion King.",
+        toystory: "CAPS xây quan hệ tin cậy kỹ thuật Pixar–Disney → hợp đồng Toy Story (1991) → ngân sách 30 triệu USD."
+      },
+      {
+        year: "1978→90s", track: "tech", title: "Subdivision surfaces (Catmull–Clark)",
+        blurb: "Bề mặt mịn topology tự do — chín muồi sau Toy Story",
+        problem: "NURBS patch khó nối liền — luôn lộ vết may; mesh đa giác lại quá thô.",
+        solution: "Catmull–Clark subdivision (1978 paper) chia đệ quy lưới đa giác về một bề mặt giới hạn mịn. Triển khai sản xuất chỉ chín muồi cuối 1990s nhờ DeRose, Kass, Truong tại Pixar.",
+        first: "Geri's Game (1997), rồi A Bug's Life (1998), Toy Story 2 (1999).",
+        toystory: "Toy Story VẪN dùng NURBS — nhưng giới hạn của NURBS là động lực thúc subdivision trở thành chuẩn cho phim Pixar về sau."
+      },
+
+      /* ===== ORG ===== */
+      {
+        year: "1969–74", track: "org", title: "Phòng Sutherland tại Utah",
+        blurb: "Cái nôi của graphics; Catmull làm PhD",
+        problem: "Đồ hoạ máy tính chỉ là ngách của khoa học máy tính, chủ yếu CAD và mô phỏng kỹ thuật.",
+        solution: "Phòng Ivan Sutherland & David Evans tập hợp một thế hệ: Gouraud, Phong, Blinn, Crow, Alan Kay, Catmull. Hệ sinh thái nghiên cứu cốt lõi.",
+        first: "Catmull bảo vệ luận án 1974 với z-buffer + texture mapping + subdivision.",
+        toystory: "Nguồn gốc trí tuệ. Mọi thứ về sau dựa trên thuật toán phát minh tại Utah 1969–1974."
+      },
+      {
+        year: "1974", track: "org", title: "Schure tuyển Catmull về NYIT",
+        blurb: "Có tiền không có nội dung; có thuật toán không có lab",
+        problem: "Catmull tốt nghiệp PhD nhưng không có phòng lab có ngân sách. Schure muốn làm phim Tubby the Tuba nhưng không có kỹ thuật.",
+        solution: "Alexander Schure, chủ tịch NYIT, mời Catmull làm giám đốc Computer Graphics Lab. Ngân sách lớn, mục tiêu phim hoạt hình CG.",
+        first: "NYIT CGL ra đời cuối 1974 — phòng lab graphics có nguồn lực sản xuất đầu tiên ngoài quân đội/Boeing/IBM.",
+        toystory: "Khởi đầu của một nhóm con người sẽ giữ liên kết suốt 21 năm."
+      },
+      {
+        year: "1975–79", track: "org", title: "Alvy Ray Smith & nhóm NYIT mở rộng",
+        blurb: "Smith từ Xerox PARC; Lance Williams; Garland Stern",
+        problem: "Catmull một mình không thể xây cả pipeline; cần đa dạng kỹ năng (màu, paint, animation, mipmap).",
+        solution: "Smith đến từ Xerox PARC mang theo paint system 8-bit và lý thuyết màu. Lance Williams (mipmap, shadow map). Garland Stern (animation system). Đội đa dạng đầu tiên.",
+        first: "Tween, Paint, các phim ngắn nội bộ NYIT.",
+        toystory: "Cấu trúc 'engineer-with-art-sense' bắt đầu từ Smith — sau này thành DNA của Pixar."
+      },
+      {
+        year: "1979", track: "org", title: "Lucas tuyển toàn nhóm NYIT",
+        blurb: "Catmull → Lucasfilm Computer Division",
+        problem: "NYIT không bao giờ ra được phim Tubby; Schure dần mất kiên nhẫn. Đội cần một mục tiêu sản phẩm gần hơn.",
+        solution: "George Lucas, đang xây ILM, tuyển Catmull và phần lớn nhóm NYIT về Lucasfilm Computer Division. Mục tiêu: CG cho hiệu ứng phim sống.",
+        first: "Lucasfilm Computer Division thành lập 1979; sản phẩm đầu là Pixar Image Computer (về sau).",
+        toystory: "Đội có ngân sách Hollywood lần đầu; gần với điện ảnh thật → ngữ cảnh rèn nghề."
+      },
+      {
+        year: "1980", track: "org", title: "Loren Carpenter (Vol Libre)",
+        blurb: "Phim fractal núi đầu tiên — Catmull tuyển ngay tại SIGGRAPH",
+        problem: "Lucasfilm cần thêm tài năng có thể render terrain phức tạp.",
+        solution: "Carpenter, kỹ sư Boeing, trình chiếu Vol Libre tại SIGGRAPH 1980 — phim fractal núi 2 phút khiến hội trường im lặng. Catmull tuyển ngay tại chỗ.",
+        first: "Vol Libre (1980); sau này dùng cho cảnh Genesis Effect (1982).",
+        toystory: "Carpenter sẽ là đồng tác giả Reyes (1987) — kiến trúc renderer của Toy Story."
+      },
+      {
+        year: "1982", track: "org", title: "Genesis Effect chứng minh CG ra rạp",
+        blurb: "Star Trek II — phân cảnh CG dài đầu tiên",
+        problem: "Cần một bằng chứng cho Hollywood rằng CG có thể vào phim chính.",
+        solution: "Reeves (particles) + Carpenter (terrain) + Smith (lighting) hợp tác cho cảnh Genesis 60 giây trong Star Trek II.",
+        first: "Star Trek II: The Wrath of Khan (1982).",
+        toystory: "Lần đầu nhóm chứng minh có thể làm full-CG sequence; tiền đề tâm lý cho phim full-CG."
+      },
+      {
+        year: "1984", track: "org", title: "Lasseter gia nhập từ Disney",
+        blurb: "Hoạ sĩ + kỹ sư — khoảnh khắc giao thoa văn hoá",
+        problem: "Phòng đầy PhD nhưng không có ngữ pháp kể chuyện. Phim của họ là 'demo kỹ thuật' không có nhân vật.",
+        solution: "Lasseter — animator Disney bị sa thải vì cổ vũ CG — được Catmull tuyển làm thiết kế interface. Thực chất ông trở thành đạo diễn animation đầu tiên của nhóm.",
+        first: "The Adventures of André & Wally B. (1984) — phim ngắn đầu Lasseter chỉ đạo, dùng Reyes.",
+        toystory: "Không có Lasseter → không có người chỉ đạo Buzz và Woody hành động ra cái gì."
+      },
+      {
+        year: "1986", track: "org", title: "Pixar độc lập",
+        blurb: "Lucasfilm bán; Pixar Inc. ra đời với Catmull làm CTO",
+        problem: "Lucasfilm Computer Division là nhóm research đắt tiền không phục vụ trực tiếp ILM/film business của Lucas.",
+        solution: "Catmull dẫn buyout. Pixar Inc. thành lập 1986. Hanrahan gia nhập cùng năm. Mục tiêu: bán phần cứng (Pixar Image Computer), phần mềm (RenderMan), và làm phim.",
+        first: "Luxo Jr. (1986) — phim ngắn đầu của Pixar Inc., Oscar nominated.",
+        toystory: "Tổ chức độc lập cuối cùng — không còn dịch chuyển. 9 năm còn lại để gọn pipeline tới Toy Story."
+      },
+      {
+        year: "1988", track: "org", title: "Tin Toy đoạt Oscar",
+        blurb: "Phim ngắn CG đầu tiên đoạt Academy Award",
+        problem: "Cần xác nhận ngoài hội nghị kỹ thuật rằng nhóm có thể kể chuyện cấp Hollywood.",
+        solution: "Tin Toy (Lasseter) — câu chuyện em bé với đồ chơi nhìn từ mắt đồ chơi. Dùng RenderMan, Reyes, motion blur. Đoạt Oscar Best Animated Short 1989.",
+        first: "Tin Toy (1988).",
+        toystory: "Là 'phiên bản nhỏ' của Toy Story — cùng concept (đồ chơi sống), cùng team, cùng pipeline. Disney xem Tin Toy → ký Toy Story 1991."
+      },
+      {
+        year: "1990", track: "org", title: "Hợp đồng CAPS với Disney",
+        blurb: "Pixar trở thành đối tác kỹ thuật chính thức của Disney",
+        problem: "Pixar đang lỗ; cần dòng tiền và quan hệ chiến lược.",
+        solution: "Pixar xây CAPS cho Disney 1986–1990. The Rescuers Down Under (1990) là phim Disney đầu tiên không dùng cel. Disney trở thành khách hàng và đối tác.",
+        first: "The Rescuers Down Under (1990); Beauty and the Beast (1991).",
+        toystory: "Niềm tin kỹ thuật từ CAPS là một yếu tố quan trọng dẫn tới hợp đồng làm Toy Story (1991)."
+      },
+      {
+        year: "1991", track: "org", title: "Hợp đồng Toy Story ký với Disney",
+        blurb: "Disney bao thầu phân phối; Pixar sản xuất",
+        problem: "Pixar muốn làm phim dài CG nhưng không có vốn 30 triệu USD và mạng phân phối.",
+        solution: "Hợp đồng 3 phim với Disney (1991): Disney cấp vốn và phân phối, Pixar sản xuất, Lasseter đạo diễn. Bốn năm phát triển bắt đầu.",
+        first: "Hợp đồng được ký tháng 5/1991 sau khi Disney xem Tin Toy và CAPS thành công.",
+        toystory: "ĐÂY là điểm Toy Story trở thành dự án thực — không còn là giấc mơ phòng lab."
+      },
+      {
+        year: "1995", track: "org", title: "Toy Story ra rạp",
+        blurb: "22/11/1995 · điểm hội tụ của hai dòng",
+        problem: "Toàn bộ tích luỹ 21 năm giờ phải vận hành trong một sản xuất 76 phút, ngân sách 30 triệu USD, deadline cứng.",
+        solution: "117 máy Sun render farm; ~800.000 CPU-giờ; 1.561 cảnh; toàn bộ chạy trên Reyes/RenderMan/CAPS pipeline. Lasseter đạo diễn 27 animator dùng công cụ Reeves & team.",
+        first: "Toy Story phát hành 22/11/1995.",
+        toystory: "ĐIỂM HỘI TỤ. Mọi mốc khác trong dòng thời gian này tồn tại để khả thi hoá frame đầu tiên của bộ phim này."
+      }
+    ];
+
+    /* group by year row order */
+    const ROWS = [
+      { year: "1969–74", sub: "Utah era", techIds: [], orgIds: ["Phòng Sutherland tại Utah"] },
+      { year: "1974", sub: "PhD year", techIds: ["Texture mapping & Bézier", "Z-buffer"], orgIds: ["Schure tuyển Catmull về NYIT"] },
+      { year: "1975–79", sub: "NYIT lab", techIds: ["Anti-aliasing"], orgIds: ["Alvy Ray Smith & nhóm NYIT mở rộng"] },
+      { year: "1979", sub: "Lucas era", techIds: [], orgIds: ["Lucas tuyển toàn nhóm NYIT"] },
+      { year: "1980", sub: "Carpenter", techIds: [], orgIds: ["Loren Carpenter (Vol Libre)"] },
+      { year: "1982", sub: "First CG seq", techIds: ["Particle systems"], orgIds: ["Genesis Effect chứng minh CG ra rạp"] },
+      { year: "1984", sub: "Văn hoá hợp", techIds: ["Distributed ray tracing", "Porter–Duff compositing"], orgIds: ["Lasseter gia nhập từ Disney"] },
+      { year: "1986", sub: "Độc lập", techIds: [], orgIds: ["Pixar độc lập"] },
+      { year: "1987", sub: "Reyes paper", techIds: ["Reyes architecture"], orgIds: [] },
+      { year: "1988", sub: "Oscar đầu", techIds: ["RenderMan Interface Spec"], orgIds: ["Tin Toy đoạt Oscar"] },
+      { year: "1990", sub: "CAPS", techIds: ["CAPS — ink-and-paint số"], orgIds: ["Hợp đồng CAPS với Disney"] },
+      { year: "1991", sub: "Hợp đồng", techIds: [], orgIds: ["Hợp đồng Toy Story ký với Disney"] },
+      { year: "1978→90s", sub: "Subdivision", techIds: ["Subdivision surfaces (Catmull–Clark)"], orgIds: [] },
+      { year: "1995", sub: "Hội tụ", techIds: [], orgIds: ["Toy Story ra rạp"] }
+    ];
+
+    function findMs(title) { return MILESTONES.find(m => m.title === title); }
+
+    function buildTimeline() {
+      const grid = document.getElementById('timelineGrid');
+      let html = '';
+      for (const row of ROWS) {
+        html += `<div class="tl-year">${row.year}<span class="yr-sub">${row.sub}</span></div>`;
+        // tech cell
+        html += `<div class="tl-cell">`;
+        for (const t of row.techIds) {
+          const ms = findMs(t);
+          if (!ms) continue;
+          html += `<button class="tl-node" data-track="tech" data-key="${encodeURIComponent(ms.title)}">
+          <span class="tl-tag">Tech</span>
+          <span class="tl-title">${ms.title}</span>
+          <span class="tl-blurb">${ms.blurb}</span>
+        </button>`;
+        }
+        html += `</div>`;
+        // org cell
+        html += `<div class="tl-cell">`;
+        for (const o of row.orgIds) {
+          const ms = findMs(o);
+          if (!ms) continue;
+          html += `<button class="tl-node" data-track="org" data-key="${encodeURIComponent(ms.title)}">
+          <span class="tl-tag">Org</span>
+          <span class="tl-title">${ms.title}</span>
+          <span class="tl-blurb">${ms.blurb}</span>
+        </button>`;
+        }
+        html += `</div>`;
+      }
+      // append after head row (already in DOM)
+      grid.insertAdjacentHTML('beforeend', html);
+    }
+
+    function showDetail(ms) {
+      const detail = document.getElementById('tlDetail');
+      detail.innerHTML = `
+      <div class="tl-detail-head">
+        <h4>${ms.title}</h4>
+        <span class="tl-detail-meta">${ms.year} &middot; ${ms.track === 'tech' ? 'Dòng Công Nghệ' : 'Dòng Tổ Chức'}</span>
+      </div>
+      <div class="tl-detail-body">
+        <p><span class="tl-line">Vấn đề</span>${ms.problem}</p>
+        <p><span class="tl-line">Đột phá</span>${ms.solution}</p>
+        <p><span class="tl-line">Lần đầu xuất hiện</span>${ms.first}</p>
+        <p><span class="tl-line">Vai trò trong Toy Story</span>${ms.toystory}</p>
+      </div>
+    `;
+    }
+
+    function bindNodes() {
+      document.querySelectorAll('.tl-node').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('.tl-node').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const key = decodeURIComponent(btn.dataset.key);
+          const ms = findMs(key);
+          if (ms) showDetail(ms);
+        });
+      });
+    }
+
+    function bindFilter() {
+      document.querySelectorAll('#tlFilter button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          document.querySelectorAll('#tlFilter button').forEach(b => b.classList.remove('active'));
+          btn.classList.add('active');
+          const f = btn.dataset.filter;
+          document.querySelectorAll('.tl-node').forEach(node => {
+            if (f === 'all') node.classList.remove('dim');
+            else if (node.dataset.track === f) node.classList.remove('dim');
+            else node.classList.add('dim');
+          });
+        });
+      });
+    }
+
+    buildTimeline();
+    bindNodes();
+    bindFilter();
+  </script>
+
+</body>
+
+</html>

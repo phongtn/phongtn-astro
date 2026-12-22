@@ -10,16 +10,53 @@ type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }> & {
 
 const { as: Tag = "div", note, isPreview = false } = Astro.props;
 const { Content } = await render(note);
+const targetHref = note.data.externalUrl ?? `/notes/${note.id}/`;
+const isResearchReport = Boolean(note.data.externalUrl);
 ---
 
 <article
-	class:list={[isPreview && "inline-grid w-full rounded-lg bg-color-75 px-4 md:px-8 py-2 md:py-4"]}
+	class:list={[
+		isPreview
+			? "flex h-full flex-col rounded-lg border border-color-200 bg-color-75 p-5 transition-colors hover:border-accent-two/50"
+			: "max-w-[66ch]",
+	]}
 	data-pagefind-body={isPreview ? false : true}
 >
-	<Tag class="flex items-end title md:sticky md:top-8 md:z-10" class:list={{ "text-base": isPreview }}>
+	<div class="flex flex-wrap items-center gap-2 text-xs font-medium text-lighter tabular-nums">
+		<FormattedDate
+			dateTimeOptions={{
+				day: "2-digit",
+				month: "short",
+				year: "numeric",
+			}}
+			date={note.data.publishDate}
+		/>
+		{
+			note.data.category && (
+				<>
+					<span aria-hidden="true">·</span>
+					<span class="rounded bg-color-100 px-1.5 py-0.5 text-[0.75rem] font-medium text-accent-base">
+						{note.data.category}
+					</span>
+				</>
+			)
+		}
+	</div>
+
+	<Tag
+		class:list={[
+			"mt-2 font-semibold leading-snug text-accent-base",
+			isPreview
+				? "text-base"
+				: "text-[length:var(--text-h1)] font-bold tracking-[-0.02em]",
+		]}
+	>
 		{
 			isPreview ? (
-				<a class="citrus-link" href={`/notes/${note.id}/`}>
+				<a
+					class="transition-colors hover:text-accent-two hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link rounded"
+					href={targetHref}
+				>
 					{note.data.title}
 				</a>
 			) : (
@@ -27,32 +64,28 @@ const { Content } = await render(note);
 			)
 		}
 	</Tag>
-	<div 
-		class="flex items-end h-6 text-sm text-lighter"
-		class:list={{ "mt-4": !isPreview }}
-	>
-		
-		<FormattedDate
-			dateTimeOptions={{
-				hour: "2-digit",
-				minute: "2-digit",
-				year: "numeric",
-				month: "long",
-				day: "2-digit",
-			}}
-			date={note.data.publishDate}
-		/>
-	</div>
+
 	<div
-		class="prose prose-citrus mt-4 max-w-none [&>p:last-of-type]:mb-0"
-		class:list={{
-			"line-clamp-4": isPreview,
-			"[&>blockquote]:line-clamp-4 [&>blockquote]:mb-0": isPreview,
-			"[&>blockquote:not(:first-of-type)]:hidden": isPreview,
-			// "[&>p]:line-clamp-4": isPreview,
-			// "[&>p:not(:first-of-type)]:hidden": isPreview,
-		}} 
+		class:list={[
+			"prose prose-citrus mt-3 max-w-none [&>p:last-of-type]:mb-0",
+			isPreview
+				? "text-sm leading-relaxed text-light line-clamp-4 [&>blockquote]:line-clamp-4 [&>blockquote]:mb-0 [&>blockquote:not(:first-of-type)]:hidden"
+				: "prose-vietnamese mt-5",
+		]}
 	>
 		<Content />
 	</div>
+
+	{
+		isResearchReport && (
+			<div class="mt-auto pt-4">
+				<a
+					class="inline-flex items-center text-xs font-semibold text-link hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link rounded"
+					href={targetHref}
+				>
+					Read full report →
+				</a>
+			</div>
+		)
+	}
 </article>
