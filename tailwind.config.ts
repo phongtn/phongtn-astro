@@ -10,7 +10,6 @@ export default {
   corePlugins: {
     // disable some core plugins as they are included in the css, even when unused
     borderOpacity: false,
-    fontVariantNumeric: false,
     ringOffsetColor: false,
     ringOffsetWidth: false,
     scrollSnapType: false,
@@ -53,9 +52,9 @@ export default {
         xl: "36rem", // default 36rem (576px)
         "2xl": "42rem", // default 42rem (672px)
         "3xl": "48rem", // default 48rem (768px)
-        "4xl": "54rem", // !!! // default 56rem (896px)
-        "5xl": "64rem", // default 64rem (1024px)
-        "6xl": "76rem", // !!! // default 72rem (1152px)
+        "4xl": "60rem", // 960px — allows 66ch (~660px) reading column + 224px TOC on lg+
+        "5xl": "68rem", // 1088px
+        "6xl": "76rem", // 1216px
       },
       colors: {
         color: {
@@ -96,9 +95,9 @@ export default {
         "special-light": "var(--theme-special-light)",
       },
       fontFamily: {
-        // Add any custom fonts here
-        sans: ["SFProRounded", ...fontFamily.sans],
-        serif: ["CascadiaCode", ...fontFamily.serif],
+        sans: ['"Be Vietnam Pro"', ...fontFamily.sans],
+        mono: ['"JetBrains Mono"', ...fontFamily.mono],
+        serif: [...fontFamily.serif],
       },
       transitionProperty: {
         height: "height",
@@ -109,40 +108,38 @@ export default {
         DEFAULT: {
           css: {
             a: {
-              "@apply citrus-link": "",
+              "@apply underline decoration-link/40 underline-offset-4 transition-colors hover:decoration-link":
+                "",
             },
             blockquote: {
-              // "@apply !px-4 md:!px-6 !py-2 !border-s-[0.625rem] rounded-lg border-color-100 bg-color-75": "",
-              "@apply font-normal text-quote border-l-0 px-4 [&>p:first-of-type]:mt-0 [&>p:last-of-type]:mb-0":
+              "@apply font-normal italic text-quote border-l-[3px] border-accent-two/70 pl-4 pr-2 py-0.5 my-6 [&>p:first-of-type]:mt-0 [&>p:last-of-type]:mb-0":
                 "",
               "p::before": {
-                "@apply leading-none font-serif font-medium relative content-['“'] text-2xl text-lightest top-[0.31125rem] md:top-[0.31125rem] -ms-4 me-0.5":
-                  "",
+                content: "none",
               },
               "p::after": {
-                "@apply leading-none font-serif font-medium relative content-['”'] text-2xl text-lightest top-[0.31125rem] md:top-[0.31125rem] ms-0":
-                  "",
+                content: "none",
               },
             },
 
-            // Стиль для блоков кода
             pre: {
-              "@apply relative py-1.5": "",
+              "@apply relative py-2": "",
             },
 
             code: {
-              "@apply px-2 py-1 text-sm rounded-lg bg-color-150": "",
+              "@apply px-1.5 py-0.5 text-[0.875em] rounded bg-color-100 font-mono font-normal":
+                "",
             },
 
             kbd: {
-              "@apply text-textColor bg-special-lighter border-color-100 shadow-[0px_2.5px_0px_rgba(0,0,0,0.25)]":
+              "@apply text-textColor bg-special-lighter border-color-200 shadow-[0px_2px_0px_rgba(0,0,0,0.18)]":
                 "",
             },
             hr: {
-              "@apply border-t border-solid border-color-200": "",
+              "@apply border-t border-solid border-color-200 my-8": "",
             },
             strong: {
-              fontWeight: "700",
+              fontWeight: "600",
             },
             sup: {
               "&:hover": {
@@ -176,25 +173,19 @@ export default {
 
             /* Table */
             table: {
-              "@apply overflow-hidden rounded-lg": "",
+              "@apply text-sm my-0 w-full": "",
             },
             "tbody tr": {
-              borderBottomWidth: "none",
-            },
-            tfoot: {
-              // borderTop: "1px dashed #666",
+              "@apply border-b border-color-150 last:border-b-0": "",
             },
             thead: {
-              borderBottomWidth: "none",
-              "@apply bg-color-50": "",
+              "@apply border-b border-color-200 bg-color-100": "",
             },
             "thead th": {
-              // borderBottom: "1px #666",
-              // fontWeight: "600",
-              "@apply items-center min-h-8": "",
+              "@apply font-semibold text-accent-base py-2.5 px-3.5": "",
             },
             "td, th": {
-              "@apply px-4 py-1": "", // Паддинг для всех ячеек таблицы
+              "@apply px-3.5 py-2.5 align-top": "",
             },
             'th[align="center"], td[align="center"]': {
               "text-align": "center",
@@ -205,12 +196,11 @@ export default {
             'th[align="left"], td[align="left"]': {
               "text-align": "left",
             },
-            // Чередующиеся фоны для строк таблицы
             "tbody tr:nth-child(odd)": {
-              "@apply bg-color-100": "", // Белый фон для четных строк
+              "@apply bg-transparent": "",
             },
             "tbody tr:nth-child(even)": {
-              "@apply bg-color-50": "", // Белый фон для четных строк
+              "@apply bg-color-50": "",
             },
 
             /* Admonitions/Aside */
@@ -285,14 +275,13 @@ export default {
         citrus: {
           css: {
             "--tw-prose-body": theme("colors.textColor / 1"),
-            "--tw-prose-bold": theme("colors.textColor / 1"),
-            "--tw-prose-bullets": theme("colors.textColor / 1"),
-            "--tw-prose-code": theme("colors.accent / 1"),
+            "--tw-prose-bold": theme("colors.accent-base / 1"),
+            "--tw-prose-bullets": theme("colors.lighter / 1"),
+            "--tw-prose-counters": theme("colors.lighter / 1"),
+            "--tw-prose-code": theme("colors.accent-base / 1"),
             "--tw-prose-headings": theme("colors.accent-base / 1"),
-            // "--tw-prose-hr": "0.5px dashed #666",
             "--tw-prose-links": theme("colors.link / 1"),
             "--tw-prose-quotes": theme("colors.quote / 1"),
-            // "--tw-prose-th-borders": "#666",
             "code::before": { content: "none" },
             "code::after": { content: "none" },
           },

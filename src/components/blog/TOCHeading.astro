@@ -6,22 +6,25 @@ interface Props {
 }
 
 const {
-	heading: { children, depth, slug, text },
+	heading: { children, slug, text },
 } = Astro.props;
 ---
 
-<li class="">
+<li>
 	<a
 		aria-label={`Scroll to section: ${text}`}
-		class="text-light mt-1 line-clamp-2 break-words [padding-left:1ch] [text-indent:-1ch] before:text-accent-two before:content-['#'] hover:text-accent-two"
+		class="block py-0.5 text-light transition-colors hover:text-accent-two focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link rounded"
 		href={`#${slug}`}
-		>{text}
+	>
+		{text}
 	</a>
-	{!!children.length && (
-		<ul class="ms-2">
-			{children.map((subheading) => (
-				<Astro.self heading={subheading} />
-			))}
-		</ul>
-	)}
+	{
+		!!children.length && (
+			<ul class="mt-1 space-y-1 border-l border-color-150 ps-3">
+				{children.map((subheading) => (
+					<Astro.self heading={subheading} />
+				))}
+			</ul>
+		)
+	}
 </li>

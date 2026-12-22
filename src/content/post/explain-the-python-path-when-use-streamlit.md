@@ -4,7 +4,6 @@ description: "Bài viết này sẽ giải thích cơ chế import của Python,
 publishDate: "2025-05-13"
 tags: ["python", "Streamlit",]
 ---
-# Sử dụng Python Imports: `sys.path` để fix lỗi "ModuleNotFoundError" khi Dùng Streamlit
 
 Bạn gặp lỗi `ModuleNotFoundError` trong Python và tự hỏi tại sao nó lại xảy ra, đặc biệt khi cấu trúc dự án của bạn có vẻ hoàn toàn hợp lý? Hoặc có thể bạn đang dùng một công cụ như Streamlit và đột nhiên các lệnh `import` quen thuộc lại "dở chứng"? Bài viết này sẽ giải thích cơ chế import của Python, vai trò của `sys.path`, và cách một đoạn code "thần kỳ" có thể giúp bạn giải quyết vấn đề này.
 

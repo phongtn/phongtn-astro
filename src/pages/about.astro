@@ -1,39 +1,47 @@
 ---
 import PageLayout from "@/layouts/Base.astro";
+import SocialList from "@/components/SocialList.astro";
 
 const meta = {
-	description: "I'm a starter theme for Astro.build",
+	description: "About Phong TN — Solution Architect, product-oriented mindset, and ultra runner.",
 	title: "About",
 };
 ---
 
 <PageLayout meta={meta}>
+	<article class="max-w-[66ch] space-y-6">
+		<header class="border-b border-color-200 pb-5">
+			<h1 class="text-[length:var(--text-h1)] font-bold tracking-[-0.02em] text-accent-base">
+				About
+			</h1>
+			<p class="mt-2 text-base text-light">
+				Solution Architect · Product Mindset · Ultra Runner
+			</p>
+		</header>
 
-	<h1 class="title mb-6">About</h1>
-	<div class="prose prose-citrus max-w-none">
-		<p>
-			Hi, I’m a starter Astro. I’m particularly great for getting you started with your own blogging
-			website.
-		</p>
-		<p>Here are my some of my awesome built in features:</p>
-		<ul class="list-inside list-disc" role="list">
-			<li>I'm ultra fast as I'm a static site</li>
-			<li>I'm fully responsive</li>
-			<li>I come with a light and dark mode</li>
-			<li>I'm easy to customise and add additional content</li>
-			<li>I have Tailwind CSS styling</li>
-			<li>Shiki code syntax highlighting</li>
-			<li>Satori for auto generating OG images for blog posts</li>
-		</ul>
-		<p>
-			Clone or fork my <a
-				aria-label="github repository"
-				class="citrus-link inline-block"
-				href="https://github.com/artemkutsan/astro-citrus"
-				rel="noreferrer"
-				target="_blank">repo</a
-			> if you like me!
-		</p>
-	</div>
+		<div class="prose prose-citrus prose-vietnamese max-w-none">
+			<p>
+				Hi, I'm <strong>Phong</strong> — a tech guy with a strong product-oriented mindset.
+			</p>
+			<p>
+				I have extensive experience as a <strong>Solution Architect</strong> in designing
+				high-availability systems, proposing architectures, and implementing distributed applications
+				and practical AI / RAG systems.
+			</p>
+			<p>
+				Additionally, I'm an <strong>ultra runner</strong>, passionate about pushing my limits in
+				long-distance running.
+			</p>
+			<h2>What I write about</h2>
+			<ul>
+				<li><strong>System Architecture &amp; AI Engineering:</strong> RAG, Vector Databases, Hybrid Search, Python, and software design.</li>
+				<li><strong>Macroeconomics &amp; Markets:</strong> Practical notes on interest rates, central banks (FED), and asset cycles.</li>
+				<li><strong>Interactive Labs:</strong> Small web experiments like the <a href="/bon-mua">3D Earth Seasons explainer</a> and <a href="/chia">trip expense splitter</a>.</li>
+			</ul>
+		</div>
 
+		<div class="border-t border-color-200 pt-5">
+			<SocialList />
+		</div>
+	</article>
 </PageLayout>

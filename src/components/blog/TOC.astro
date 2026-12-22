@@ -9,34 +9,24 @@ interface Props {
 }
 
 const { headings } = Astro.props;
-
 const toc = generateToc(headings);
 ---
 
-<div class="sticky top-20 rounded-t-lg">
-	<div class="sticky top-20 bg-bgColor rounded-t-lg">
-		<div class="sticky top-20 flex pt-4 ps-8 pb-2 items-end title rounded-t-lg bg-color-75 pe-4 gap-x-1 border-t border-l border-r border-special-light">
-			<!--
-			<Icon aria-hidden="true" class="flex-shrink-0 h-8 w-6 py-1" focusable="false" name="solar:clipboard-list-line-duotone" />
-			-->
-			<h4 class="title">Table of Contents</h4>
-			<button
-				id="close-toc"
-				class="absolute top-4 right-4 h-8 w-8 flex items-center justify-center rounded-lg bg-accent-base/5 text-accent-base hover:bg-accent-base/10"
-				aria-label="Close TOC"
-			>
-				<Icon aria-hidden="true" class="h-6 w-6" focusable="false" name="hugeicons:cancel-01" />
-			</button>
-			
-		</div>
+<div class="border-l border-color-200 pl-4">
+	<div class="mb-3 flex items-center justify-between gap-2">
+		<h2 class="text-xs font-semibold uppercase tracking-wider text-lighter">Table of Contents</h2>
+		<button
+			id="close-toc"
+			class="flex size-7 items-center justify-center rounded-md text-lighter transition-colors hover:bg-color-100 hover:text-accent-base focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+			aria-label="Close TOC"
+			type="button"
+		>
+			<Icon aria-hidden="true" class="size-4" focusable="false" name="hugeicons:cancel-01" />
+		</button>
 	</div>
-	<div class="bg-bgColor rounded-b-lg">
-		<div class="rounded-b-lg pb-6 bg-color-75 border-b border-l border-r border-special-light">
-			<div class="max-h-[calc(100vh-11rem)] h-auto overflow-y-auto overflow-hidden px-8">
-				<ul class="text-sm font-medium text-textColor">
-					{toc.map((heading) => <TOCHeading heading={heading} />)}
-				</ul>
-			</div>
-		</div>
-	</div>
+	<nav aria-label="Table of Contents" class="max-h-[calc(100vh-10rem)] overflow-y-auto pr-1">
+		<ul class="space-y-1.5 text-[0.84375rem] leading-snug text-light">
+			{toc.map((heading) => <TOCHeading heading={heading} />)}
+		</ul>
+	</nav>
 </div>

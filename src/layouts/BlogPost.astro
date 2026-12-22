@@ -9,171 +9,176 @@ import { Icon } from "astro-icon/components";
 
 interface Props {
 	post: CollectionEntry<"post">;
+	prevPost?: CollectionEntry<"post"> | undefined;
+	nextPost?: CollectionEntry<"post"> | undefined;
 }
 
-const { post } = Astro.props;
-const { ogImage, title, description, updatedDate, publishDate, seriesId } = post.data;
+const { post, prevPost, nextPost } = Astro.props;
+const { ogImage, title, description, updatedDate, publishDate, seriesId, lang } = post.data;
 
 const socialImage = ogImage ?? `/og-image/${post.id}.png`;
 const articleDate = updatedDate?.toISOString() ?? publishDate.toISOString();
 const { headings } = await render(post);
 ---
 
-<BaseLayout meta={{ articleDate, description, ogImage: socialImage, title }}>
-	<div class="fixed left-0 top-0 z-10 flex h-16 md:h-20 w-full bg-bgColor overflow-hidden">
-		<!-- Background 
-			TODO: This approach is not optimal and requires improvements. 
-  			- Too many absolutely positioned elements can affect performance. 
-  		-->	
-		<div class="absolute top-0 left-1/2 -ml-[50vw] w-screen min-h-screen pointer-events-none blur-2xl">
-			<div class="absolute top-[-90%] right-[25%] w-[75%] h-full bg-gradient-to-b from-blue-300 via-pink-300 to-transparent rounded-full opacity-40 dark:opacity-5"></div>
-			<div class="absolute top-[-90%] left-[25%] w-[75%] h-full bg-gradient-to-b from-blue-300 via-pink-300 to-transparent rounded-full opacity-40 dark:opacity-5"></div>
-			<div class="absolute top-[-85%] right-[25%] w-[55%] h-full bg-gradient-to-b from-purple-300 via-blue-300 to-transparent rounded-full opacity-40 dark:opacity-5"></div>
-			<div class="absolute top-[-85%] left-[25%] w-[55%] h-full bg-gradient-to-b from-indigo-300 via-orange-300 to-transparent rounded-full opacity-40 dark:opacity-5"></div>
-			<div class="absolute top-[-75%] left-[-25%] w-[65%] h-full bg-gradient-to-b from-blue-300 via-pink-300 to-transparent rounded-full opacity-30 dark:opacity-5"></div>
-			<div class="absolute top-[-75%] right-[-25%] w-[65%] h-full bg-gradient-to-b from-purple-300 via-blue-300 to-transparent rounded-full opacity-30 dark:opacity-5"></div>
-			<div class="absolute top-[-85%] left-[-30%] w-[85%] h-full bg-gradient-to-b from-indigo-300 via-orange-300 to-transparent rounded-full opacity-60 dark:opacity-5"></div>
-			<div class="absolute top-[-85%] right-[-30%] w-[85%] h-full bg-gradient-to-b from-orange-300 via-indigo-300 to-transparent rounded-full opacity-60 dark:opacity-5"></div>
-		</div>
+<BaseLayout meta={{ articleDate, description, lang, ogImage: socialImage, title }}>
+	<!-- Subtle 2px reading progress bar -->
+	<div
+		aria-hidden="true"
+		class="pointer-events-none fixed left-0 top-0 z-50 h-0.5 w-full bg-transparent"
+	>
+		<div
+			id="reading-progress"
+			class="h-full w-0 bg-accent-two transition-[width] duration-75 ease-out"
+		></div>
 	</div>
- 	
-	<!-- NEEDS IMPROVEMENT!!! -->
-	<!-- Menu button instead of the main menu -->
-	<!--
-	<div class="left-0 right-0 top-0 z-30 ml-auto h-0 w-fit px-2 md:absolute">
-		<div class="fixed top-0 -ml-[4rem] flex space-x-2 bg-bgColor pt-8">
-	-->
-			<!-- Button background -->
-			<!--
-			<div class="fixed top-0 h-20 right-[0%] w-[50%] bg-gradient-to-l from-orange-300 via-pink-300 to-transparent  opacity-40 dark:opacity-10">
-			</div>
-			-->
-
-			<!--
-			 <button
-				aria-expanded="false"
-				aria-haspopup="menu"
-				aria-label="Open main menu"
-				class="hidden md:flex group text-sm relative h-8 w-16 font-medium items-center justify-center px-4 rounded-lg bg-accent-base/5 text-accent-base hover:bg-accent-base/10"
-				id="toggle-navigation-menu"
-				type="button"
-			>
-				Menu
-			</button>
-			-->
-	<!--	
-		</div>
-	</div>
-	-->
 
 	<!-- SeriesPanel is inserted into the named slot "sidebar" -->
-	{seriesId && (<SeriesPanel slot="sidebar" seriesId={seriesId} />)}
+	{seriesId && <SeriesPanel slot="sidebar" seriesId={seriesId} />}
 
 	<Masthead content={post} />
-	
-	<div class="mt-6 flex sm:grid-cols-[auto_1fr] md:items-start gap-x-8">
-		<article class="grid flex-grow grid-cols-1 break-words pt-4" data-pagefind-body>
-			<div class="prose prose-citrus max-w-none flex-grow prose-headings:font-semibold prose-headings:text-accent-base prose-headings:before:text-accent-two sm:prose-headings:before:content-['#'] sm:prose-th:before:content-none">
+
+	{
+		!!headings.length && (
+			<details class="mt-6 rounded-lg border border-color-200 bg-color-75 px-4 py-3 text-sm lg:hidden">
+				<summary class="cursor-pointer font-semibold text-accent-base">
+					Table of Contents ({headings.length})
+				</summary>
+				<nav aria-label="Table of Contents" class="mt-3">
+					<ul class="space-y-1.5 text-sm text-light">
+						{headings
+							.filter((h) => h.depth >= 2 && h.depth <= 3)
+							.map((h) => (
+								<li class={h.depth === 3 ? "ps-4" : ""}>
+									<a
+										class="block py-0.5 hover:text-accent-two hover:underline underline-offset-4"
+										href={`#${h.slug}`}
+									>
+										{h.text}
+									</a>
+								</li>
+							))}
+					</ul>
+				</nav>
+			</details>
+		)
+	}
+
+	<div class="mt-8 flex items-start gap-x-10">
+		<article class="min-w-0 w-full max-w-[66ch] flex-grow break-words" data-pagefind-body>
+			<div class="prose prose-citrus prose-vietnamese max-w-none flex-grow prose-headings:font-semibold prose-headings:text-accent-base prose-img:rounded-lg">
 				<slot />
 			</div>
+
+			{
+				(prevPost || nextPost) && (
+					<nav
+						aria-label="Post navigation"
+						class="mt-12 grid grid-cols-1 gap-3 border-t border-color-200 pt-6 sm:grid-cols-2"
+					>
+						{prevPost ? (
+							<a
+								class="group rounded-lg border border-color-200 bg-color-75 p-4 transition-colors hover:border-accent-two/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link"
+								data-astro-prefetch
+								href={`/posts/${prevPost.id}/`}
+							>
+								<span class="block text-xs font-medium text-lighter">← Previous Post</span>
+								<span class="mt-1 block text-sm font-semibold text-accent-base group-hover:text-accent-two">
+									{prevPost.data.title}
+								</span>
+							</a>
+						) : (
+							<div />
+						)}
+						{nextPost ? (
+							<a
+								class="group rounded-lg border border-color-200 bg-color-75 p-4 text-left transition-colors hover:border-accent-two/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link sm:text-right"
+								data-astro-prefetch
+								href={`/posts/${nextPost.id}/`}
+							>
+								<span class="block text-xs font-medium text-lighter">Next Post →</span>
+								<span class="mt-1 block text-sm font-semibold text-accent-base group-hover:text-accent-two">
+									{nextPost.data.title}
+								</span>
+							</a>
+						) : null}
+					</nav>
+				)
+			}
+
 			<WebMentions />
 		</article>
-		{!!headings.length && (
-			<aside 
-				id="toc-panel" 
-				class="md:sticky md:top-20 z-10 hidden md:w-[14rem] md:min-w-[14rem] md:rounded-lg md:block"
-			>
-				<TOC headings={headings} />
-			</aside>
-		)}
+
+		{
+			!!headings.length && (
+				<aside
+					id="toc-panel"
+					class="sticky top-10 z-10 hidden w-[14rem] min-w-[14rem] shrink-0 lg:block"
+				>
+					<TOC headings={headings} />
+				</aside>
+			)
+		}
 	</div>
 
-	<div class="left-0 right-12 z-50 ml-auto w-fit md:absolute">
+	<div class="left-0 right-6 z-40 ml-auto w-fit md:absolute">
 		<button
 			id="to-top-button"
-			class="fixed bottom-14 flex h-12 w-12 text-light translate-y-28 items-center justify-center rounded-full bg-bgColor text-3xl drop-shadow-xl transition-all duration-300 hover:text-accent-two data-[show=true]:translate-y-0 data-[show=true]:opacity-100"
+			class="fixed bottom-8 right-5 flex size-11 translate-y-24 items-center justify-center rounded-full border border-color-200 bg-bgColor text-accent-base opacity-0 shadow-md transition-all duration-300 hover:border-accent-two hover:text-accent-two focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link data-[show=true]:translate-y-0 data-[show=true]:opacity-100"
 			aria-label="Back to Top"
 			data-show="false"
-		>	
-			<span class="absolute inset-0 rounded-full bg-special-lighter flex items-center justify-center" aria-hidden="true">
-				<svg
-					class="h-6 w-6"
-					fill="none"
-					focusable="false"
-					stroke="currentColor"
-					stroke-width="2"
-					viewBox="0 0 24 24"
-					xmlns="http://www.w3.org/2000/svg"
-				>
-					<path d="M4.5 15.75l7.5-7.5 7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
-				</svg>
-			</span>
+			type="button"
+		>
+			<svg
+				class="size-5"
+				fill="none"
+				focusable="false"
+				stroke="currentColor"
+				stroke-width="2"
+				viewBox="0 0 24 24"
+				xmlns="http://www.w3.org/2000/svg"
+			>
+				<path d="M4.5 15.75l7.5-7.5 7.5 7.5" stroke-linecap="round" stroke-linejoin="round"></path>
+			</svg>
 		</button>
 	</div>
 
 	<!-- Series button for mobile screens -->
-	{seriesId && (
-		<mobile-button
-			id="toggle-panel-mobile"
-			class="size-12 flex items-center justify-center block sm:hidden fixed bottom-4 shadow-[0px_10px_25px_rgba(0,0,0,0.15)] border border-special-lighter right-4 z-50 rounded-lg bg-bgColor text-accent-base hover:text-bg-accent-base/90"
-			aria-label="Toggle Series Panel"
-		>
-			<span class="absolute inset-0 rounded-lg flex items-center justify-center bg-special-light hover:text-accent-base/90">
-				<Icon class="size-8" name="solar:notes-bold"/>
-			</span>
-		</mobile-button>
-	)}
-
-	<!-- NEEDS IMPROVEMENT!!! -->
-	<!-- Table of Contents button for mobile screens -->
-	<!--
-	{!!headings.length && (
-		<mobile-button
-			id="toggle-toc-mobile"
-			class="size-12 flex items-center justify-center block sm:hidden fixed bottom-20 shadow-[0px_10px_25px_rgba(0,0,0,0.15)] border border-special-lighter right-4 z-50 rounded-lg bg-bgColor text-accent-base hover:text-accent-base/90"
-			aria-label="Toggle TOC Panel"
-		>
-			<span class="absolute inset-0 rounded-lg flex items-center justify-center bg-special-light hover:text-accent-base/90">
-				<Icon class="size-8" name="solar:clipboard-list-bold"/>
-			</span>
-		</mobile-button>
-	)}
-	-->
+	{
+		seriesId && (
+			<button
+				id="toggle-panel-mobile"
+				class="fixed bottom-20 right-5 z-40 flex size-11 items-center justify-center rounded-lg border border-color-200 bg-bgColor text-accent-base shadow-md hover:text-accent-two focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link lg:hidden"
+				aria-label="Toggle Series Panel"
+				type="button"
+			>
+				<Icon class="size-6" name="solar:notes-bold" aria-hidden="true" />
+			</button>
+		)
+	}
 </BaseLayout>
 
 <!-- Copy code button -->
 <script>
-	// Wait for the content to fully load
 	document.addEventListener("DOMContentLoaded", () => {
-		// Find all pre blocks
 		document.querySelectorAll("pre").forEach((pre) => {
-			// Check if the button already exists
 			if (!pre.querySelector(".copy-code")) {
-				// Create the button
 				const copyButton = document.createElement("button");
+				copyButton.type = "button";
+				copyButton.setAttribute("aria-label", "Copy code");
 				copyButton.className =
-				"absolute flex items-center justify-center bg-bgColor h-6 font-medium overflow-hidden rounded-md text-light hover:text-accent-two font-sans text-sm font-medium top-2 right-2";
+					"copy-code absolute top-2 right-2 flex h-8 items-center justify-center rounded-md border border-color-200 bg-bgColor/90 px-2.5 font-sans text-xs font-medium text-light backdrop-blur-sm transition-colors hover:border-accent-two hover:text-accent-two focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link";
+				copyButton.textContent = "Copy";
 
-				// Create the span element that will hold the button text
-				const buttonText = document.createElement("span");
-				buttonText.innerText = "Copy"; // Initial text
-				buttonText.className = "flex items-center block w-full h-full px-2 bg-[var(--code-title-bg)]"; // Set the span to take up full width with background color
-
-				copyButton.appendChild(buttonText); // Append span to the button
-
-				// Add the button inside pre
 				pre.appendChild(copyButton);
 
-				// Event handler for copying text
 				copyButton.addEventListener("click", async () => {
 					const code = pre.querySelector("code")?.textContent;
 					if (code) {
 						await navigator.clipboard.writeText(code);
-						buttonText.innerText = "Copied!"; // Change text to "Copied!"
-
-						// After 1.5 seconds, change the text back to "Copy"
+						copyButton.textContent = "Copied!";
 						setTimeout(() => {
-							buttonText.innerText = "Copy";
+							copyButton.textContent = "Copy";
 						}, 1500);
 					}
 				});
@@ -182,202 +187,106 @@ const { headings } = await render(post);
 	});
 </script>
 
+<!-- Series panel toggle (safe early-return when post is not in a series) -->
 <script>
 	const ANIMATION_DURATION = 300;
-	// Get the button and panel elements
 	const togglePanelBtn = document.getElementById("toggle-panel");
 	const closePanelBtn = document.getElementById("close-panel");
 	const seriesPanel = document.getElementById("series-panel");
 	const togglePanelMobileBtn = document.getElementById("toggle-panel-mobile");
 
-	// Ensure the seriesPanel exists
-	if (!seriesPanel) {
-		console.error("Element series-panel not found");
-		throw new Error("series-panel is required");
-	}
+	if (seriesPanel) {
+		const isPanelVisible = () => {
+			const isScreenLg = window.matchMedia("(min-width: 1024px)").matches;
+			return (
+				(isScreenLg && seriesPanel.classList.contains("lg:block")) ||
+				(!isScreenLg && !seriesPanel.classList.contains("hidden"))
+			);
+		};
 
-	// Function to check if the panel is visible
-	const isPanelVisible = () => {
-		const isScreenLg = window.matchMedia("(min-width: 1024px)").matches; // Large screens
-		return (
-			(isScreenLg && seriesPanel.classList.contains("lg:block")) ||
-			(!isScreenLg && !seriesPanel.classList.contains("hidden"))
-		);
-	};
+		const hidePanel = () => {
+			seriesPanel.classList.add("opacity-0", "-translate-x-full");
+			setTimeout(() => {
+				seriesPanel.classList.remove("block", "lg:block");
+				seriesPanel.classList.add("hidden");
+			}, ANIMATION_DURATION);
+		};
 
-	// Function to hide the panel
-	const hidePanel = () => {
-		seriesPanel.classList.add("opacity-0", "-translate-x-full");
-		setTimeout(() => {
-			seriesPanel.classList.remove("block", "lg:block");
-			seriesPanel.classList.add("hidden");
-		}, ANIMATION_DURATION);
-	};
+		const showPanel = () => {
+			seriesPanel.classList.remove("hidden");
+			seriesPanel.classList.add("block", "lg:block");
+			setTimeout(() => {
+				seriesPanel.classList.remove("opacity-0", "-translate-x-full");
+			}, 10);
+		};
 
-	// Function to show the panel
-	const showPanel = () => {
-		seriesPanel.classList.remove("hidden");
-		seriesPanel.classList.add("block", "lg:block");
-		setTimeout(() => {
-			seriesPanel.classList.remove("opacity-0", "-translate-x-full");
-		}, 10);
-	};
+		const togglePanel = () => {
+			if (isPanelVisible()) hidePanel();
+			else showPanel();
+		};
 
-	// Common event handler for both buttons
-	const togglePanel = () => {
-		if (isPanelVisible()) {
-			hidePanel(); // If visible, hide it
-		} else {
-			showPanel(); // If hidden, show it
-		}
-	};
-
-	// Event handlers for both buttons
-	if (togglePanelBtn) {
-		togglePanelBtn.addEventListener("click", togglePanel);
-	} else {
-		console.error("Element toggle-panel not found");
-	}
-
-	if (togglePanelMobileBtn) {
-		togglePanelMobileBtn.addEventListener("click", togglePanel);
-	} else {
-		console.error("Element toggle-panel-mobile not found");
-	}
-
-	if (closePanelBtn) {
-		closePanelBtn.addEventListener("click", hidePanel);
-	} else {
-		console.error("Element close-panel not found");
+		togglePanelBtn?.addEventListener("click", togglePanel);
+		togglePanelMobileBtn?.addEventListener("click", togglePanel);
+		closePanelBtn?.addEventListener("click", hidePanel);
 	}
 </script>
 
+<!-- TOC panel toggle (safe early-return when post has no headings) -->
 <script>
-	// Get the button and panel elements
-	const toggleTocBtn = document.getElementById('toggle-toc');
-	const closeTocBtn = document.getElementById('close-toc');
-	const tocPanel = document.getElementById('toc-panel');
-	const toggleTocMobileBtn = document.getElementById("toggle-toc-mobile");
+	const toggleTocBtn = document.getElementById("toggle-toc");
+	const closeTocBtn = document.getElementById("close-toc");
+	const tocPanel = document.getElementById("toc-panel");
 
-	// Check for the panel's presence (required for functionality)
-	if (!tocPanel) {
-		console.error('Element toc-panel not found');
-		throw new Error('toc-panel is required');
-	}
+	if (tocPanel) {
+		const isTocVisible = () => tocPanel.classList.contains("lg:block");
 
-	// Function to check if the table of contents is visible
-	const isTocVisible = () => {
-		const isScreenMd = window.matchMedia("(min-width: 768px)").matches;
-		return (
-			(isScreenMd && tocPanel.classList.contains("md:block")) ||
-			(!isScreenMd && !tocPanel.classList.contains("hidden"))
-		);
-	};
+		const hideToc = () => {
+			tocPanel.classList.add("hidden");
+			tocPanel.classList.remove("lg:block");
+		};
 
-	// Function to hide the panel
-	const hideToc = () => {
-		tocPanel.classList.add('hidden');
-		tocPanel.classList.remove('md:block');
-	};
+		const showToc = () => {
+			tocPanel.classList.remove("hidden");
+			tocPanel.classList.add("lg:block");
+		};
 
-	// Function to show the panel
-	const showToc = () => {
-		tocPanel.classList.remove('hidden');
-		tocPanel.classList.add('md:block');
-	};
-
-	// Common event handler for both buttons
-	const toggleToc = () => {
-		if (isTocVisible()) {
-			hideToc(); // If visible, hide it
-		} else {
-			showToc(); // If hidden, show it
-		}
-	};
-	
-	// Add event handler for the toggle button
-	if (toggleTocBtn) {
-		toggleTocBtn.addEventListener("click", toggleToc);
-	} else {
-		console.error('Element toggle-toc not found');
-	}
-
-	// Add event handler for the toggle button (mobile)
-	if (toggleTocMobileBtn) {
-		toggleTocMobileBtn.addEventListener("click", toggleToc);
-	} else {
-		console.error('Element toggle-toc-mobile not found');
-	}
-
-	// Add event handler for the close button
-	if (closeTocBtn) {
-		closeTocBtn.addEventListener('click', hideToc);
-	} else {
-		console.error('Element close-toc not found');
+		toggleTocBtn?.addEventListener("click", () => {
+			if (isTocVisible()) hideToc();
+			else showToc();
+		});
+		closeTocBtn?.addEventListener("click", hideToc);
 	}
 </script>
 
+<!-- Reading progress bar & scroll to top -->
 <script>
-	// Wait for the content to fully load
-	document.addEventListener("DOMContentLoaded", () => {
-		const buttonsPanel = document.getElementById("buttons-panel");
-		
-		if (buttonsPanel) {
-			buttonsPanel.classList.add("fixed");
-			console.log("Class 'fixed' added to the buttons-panel element.");
-		} else {
-			console.error("Element with ID 'buttons-panel' not found.");
-		}
-	});
-</script>
+	const scrollBtn = document.getElementById("to-top-button") as HTMLButtonElement | null;
+	const targetHeader = document.querySelector("header");
+	const progressBar = document.getElementById("reading-progress");
+	const articleEl = document.querySelector("article");
 
-<!-- Scroll to top button -->
-<script>
-	const scrollBtn = document.getElementById("to-top-button") as HTMLButtonElement;
-	const targetHeader = document.querySelector("header") as HTMLElement;
+	if (scrollBtn && targetHeader) {
+		const observer = new IntersectionObserver((entries) => {
+			entries.forEach((entry) => {
+				scrollBtn.dataset.show = (!entry.isIntersecting).toString();
+			});
+		});
+		observer.observe(targetHeader);
 
-	function callback(entries: IntersectionObserverEntry[]) {
-		entries.forEach((entry) => {
-			// Show the scroll to top button when the <header> is out of view
-			scrollBtn.dataset.show = (!entry.isIntersecting).toString();
+		scrollBtn.addEventListener("click", () => {
+			const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+			document.documentElement.scrollTo({ behavior: reduced ? "auto" : "smooth", top: 0 });
 		});
 	}
 
-	scrollBtn.addEventListener("click", () => {
-		document.documentElement.scrollTo({ behavior: "smooth", top: 0 });
-	});
-
-	const observer = new IntersectionObserver(callback);
-	observer.observe(targetHeader);
+	if (progressBar && articleEl) {
+		const updateProgress = () => {
+			const rect = articleEl.getBoundingClientRect();
+			const scrollable = Math.max(rect.height - window.innerHeight * 0.6, 1);
+			const pct = Math.min(Math.max((-rect.top) / scrollable, 0), 1) * 100;
+			progressBar.style.width = `${pct.toFixed(1)}%`;
+		};
+		window.addEventListener("scroll", updateProgress, { passive: true });
+		updateProgress();
+	}
 </script>
-
-<!-- REQUIRES IMPROVEMENT!!! -->
-<!-- Menu button instead of the main menu -->
-<!--
-<script>
-	document.addEventListener("DOMContentLoaded", () => {
-		const menuButton = document.getElementById("toggle-navigation-menu");
-		const navigationMenu = document.getElementById("menu");
-
-		if (!menuButton || !navigationMenu) {
-			console.error("Menu button or navigation menu is missing in the DOM.");
-			return;
-		}
-
-		menuButton.addEventListener("click", () => {
-			const isOpen = menuButton.getAttribute("aria-expanded") === "true";
-
-			if (isOpen) {
-				// Close the menu
-				navigationMenu.classList.add("hidden");
-			} else {
-				// Open the menu
-				navigationMenu.classList.remove("hidden");
-			}
-
-			// Update the button state
-			menuButton.setAttribute("aria-expanded", (!isOpen).toString());
-		});
-	});
-</script>
--->

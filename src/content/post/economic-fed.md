@@ -1,6 +1,6 @@
 ---
-title: "Vai trò của FED đối với nền kinh tế "
-description: "Cơ cấu hoạt động cảu FED. Cơ chế điều hành lãi suất và tác động đến thị trường tài sản."
+title: "Vai trò của FED đối với nền kinh tế"
+description: "Cơ cấu hoạt động của FED. Cơ chế điều hành lãi suất và tác động đến thị trường tài sản."
 publishDate: "2025-06-21"
 tags: ["economic", "fed",]
 ---

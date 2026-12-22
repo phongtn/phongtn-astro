@@ -16,6 +16,7 @@ import { remarkReadingTime } from "./src/plugins/remark-reading-time";
 // Rehype plugins
 import rehypeExternalLinks from "rehype-external-links";
 import rehypeUnwrapImages from "rehype-unwrap-images";
+import { rehypeTableWrapper } from "./src/plugins/rehype-table-wrapper";
 
 import rehypePrettyCode from "rehype-pretty-code";
 import {
@@ -110,6 +111,7 @@ export default defineConfig({
         },
       ],
       rehypeUnwrapImages,
+      rehypeTableWrapper,
     ],
   },
   // https://docs.astro.build/en/guides/prefetch/

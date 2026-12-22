@@ -4,7 +4,6 @@ description: "Sử dụng tính tương tự Vector và  SQL để xây dựng l
 publishDate: "2025-05-07"
 tags: ["agent", "vectordb",]
 ---
-# VectorDB và Pgvector trong hệ thống Hybrid Search
 
 Trong các hệ thống kết hợp giữa tìm kiếm ngữ nghĩa (semantic search) và truy vấn dữ liệu có cấu trúc (SQL), việc định tuyến và tối ưu hóa giữa Vector Database và SQL Database là rất quan trọng. Tài liệu này tổng hợp những nguyên tắc cốt lõi và khuyến nghị sử dụng pgvector, ChromaDB cùng LLM một cách hiệu quả.
 

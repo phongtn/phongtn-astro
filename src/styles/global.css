@@ -2,127 +2,46 @@
 @tailwind components;
 @tailwind utilities;
 
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Regular.latin.base.ttf") format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Medium.latin.base.ttf") format("truetype");
-	font-weight: 500;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Semibold.latin.base.ttf") format("truetype");
-	font-weight: 600;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Bold.latin.base.ttf") format("truetype");
-	font-weight: 700;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Regular.latin.extend.ttf") format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Medium.latin.extend.ttf") format("truetype");
-	font-weight: 500;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Semibold.latin.extend.ttf") format("truetype");
-	font-weight: 600;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "SFProRounded";
-	src: url("../assets/fonts/SF-Pro-Rounded-Bold.latin.extend.ttf") format("truetype");
-	font-weight: 700;
-	font-style: normal;
-	/* font-display: swap; */
-}
-
-@font-face {
-	font-family: "CascadiaCode";
-	src: url("../assets/fonts/CascadiaCode.ttf") format("truetype");
-	font-weight: 400;
-	font-style: normal;
-	font-display: swap;
-}
-
 @layer base {
 	:root,
 	:root[data-theme="light"] {
 		color-scheme: light;
 
-		/* Для того чтобы текст имел оттенок фона --fg-hue: var(--hue) и --bg-hue: var(--hue) */
-		/* Для того чтобы текст имел оттенок фона --fg-saturation: var(--saturation) и --bg-saturation: var(--saturation) */
-		
-		/*** ОСНОВНЫЕ ЦВЕТА (Базовый, фон, акценты, текст) ***/
-		/* Базовый цвет-оттенок темы */
-		--hue: 200deg; /* Общий базовый цвет-оттенок элементов темы */
-		--saturation: 10%; /* Общая базовая насыщенность элементов темы, 0% - нет оттенка цвета */
-		
-		/* Фон (background) */
-		--bg-hue: var(--hue); /* Цвет-оттенок фона */
-		--bg-saturation: var(--saturation); /* Насыщенность оттенка фона и некоторых др. элементов, 0% - нет оттенка */
-		--bg-brightness: 96%; /* Ярксть фона, 100% - абсолюнто белый */
+		/* Core Slate-Teal & Citrus Brand Identity — WCAG 2.2 AA/AAA Calibrated */
+		--hue: 200deg;
+		--saturation: 14%;
 
-		/* Акценты */
-		--theme-accent-base: var(--bg-hue) 53% 27%; /* Основной акцентный цвет */
-		--theme-accent-one: var(--bg-hue) 53% 27%; /* Первый дополнительный акцентный цвет */
-		--theme-accent-two: 351deg 66% 48%; /* Второй дополнительный акцентный цвет */
-		
-		/* Вариант */ /* --theme-accent-two: 344deg 63% 45%; */
-		
-		/* Текст (foreground, цвет-яркость текста рассчитывается ниже на базе --theme-fg) */
-		--fg-hue: var(--hue); /* Общий цвет-оттенок для рассчета градаций цвета */
-		--fg-saturation: var(--saturation); /* Общая насыщенность для рассчета градаций цвета с оттенком, 0% - нет оттенка */
-		--fg-brightness: 9%; /* Яркость для рассчета градаций цвета с оттенком, 0% - начиная от абсолютно черного */
-		--theme-text: var(--theme-color-500); /* Цвет-яркость текста уже с адаптацией под цвет фона */ 
+		--bg-hue: var(--hue);
+		--bg-saturation: var(--saturation);
+		--bg-brightness: 97.5%;
 
-		/*** ВТОРОСТЕПЕННЫЕ ЦВЕТА (Внешние ссылки, нейтральный акцент, цитаты) ***/
-		--theme-link: var(--hue) 97% 31%; /* Цвет внешних ссылок */
-		--theme-accent: var(--theme-color-600); /* Нейтральный акцент, рассчитывается ниже на базе --theme-fg */
-		--theme-quote: var(--theme-text); /* Цвет цитат */
-		
-		/*** ДОПОЛНИТЕЛЬНЫЕ ЦВЕТА ***/
-		--theme-lightest: var(--theme-color-350);
-		--theme-lighter: var(--theme-color-400);
-		--theme-light: var(--theme-color-450);
-		
-		/*** СПЕЦИАЛЬНЫЕ ДЛЯ КАЖДОЙ ТЕМЫ ЦВЕТА ***/
-		--theme-special-lightest: hsl(var(--hue), var(--saturation), 100%);
-		--theme-special-lighter: hsl(var(--hue), var(--saturation), 98%);
-		--theme-special-light: hsl(var(--theme-bg));
-		--theme-special: var(--theme-color-75);
-		
-		/* Подсветка синтаксиса rehype-pretty-code */
+		/* Accents */
+		--theme-accent-base: 200deg 60% 20%; /* #143B4D — 11.4:1 Headings */
+		--theme-accent-one: 200deg 60% 20%;
+		--theme-accent-two: 351deg 68% 43%; /* #B82339 — 6.1:1 Citrus accent */
+
+		/* Foreground base */
+		--fg-hue: 200deg;
+		--fg-saturation: 18%;
+		--fg-brightness: 12%;
+
+		/* High-contrast editorial text tokens (WCAG 2.2 AA/AAA verified) */
+		--theme-text: #1f292e; /* 14.3:1 on #F7F9FA */
+		--theme-link: 201deg 86% 28%; /* #0A5C85 — 6.9:1 */
+		--theme-accent: #143b4d;
+		--theme-quote: #3b4b53; /* 8.6:1 */
+
+		--theme-light: #46565e; /* 7.35:1 TOC & secondary nav */
+		--theme-lighter: #526168; /* 6.18:1 dates & reading time */
+		--theme-lightest: #5d6d75; /* 5.12:1 line numbers & subtle labels */
+
+		/* Surfaces */
+		--theme-special-lightest: hsl(200deg 14% 100%);
+		--theme-special-lighter: hsl(200deg 14% 99%);
+		--theme-special-light: hsl(200deg 16% 90%);
+		--theme-special: #eef2f5;
+
+		/* Syntax highlighting (rehype-pretty-code) */
 		pre code span {
 			color: var(--shiki-light) !important;
 			font-style: var(--shiki-light-font-style) !important;
@@ -134,57 +53,40 @@
 	:root[data-theme="dark"] {
 		color-scheme: dark;
 
-		/* Для того чтобы текст имел оттенок фона --fg-hue: var(--hue) и --bg-hue: var(--hue) */
-		/* Для того чтобы текст имел оттенок фона --fg-saturation: var(--saturation) и --bg-saturation: var(--saturation) */
-		
-		/* --theme-bg: 200deg 93% 10%; /* DeepBlue */
-		/* --theme-bg: 190deg 86% 8%; /* DeepGreen */
-		/* --theme-bg: 237deg 22% 20%; */
-		/* --theme-accent-one: 355deg 61% 88%; /* LightRose */
-		/* --theme-accent-two: 200deg 61% 71%; /* LightBlue */
+		--hue: 201deg;
+		--saturation: 50%;
 
-		/*** ОСНОВНЫЕ ЦВЕТА (Базовый, фон, акценты, текст) ***/
-		/* Базовый цвет-оттенок темы */
-		--hue: 200deg; /* Общий базовый цвет-оттенок элементов темы */
-		--saturation: 53%; /* Общая базовая насыщенность элементов темы, 0% - нет оттенка цвета */
+		--bg-hue: var(--hue);
+		--bg-saturation: var(--saturation);
+		--bg-brightness: 12%; /* #0F232E */
 
-		/* Фон (background) */
-		--bg-hue: var(--hue); /* Цвет-оттенок фона */
-		--bg-saturation: var(--saturation); /* Насыщенность оттенка фона и некоторых др. элементов, 0% - нет оттенка */
-		--bg-brightness: 15%; /* Ярксть фона, 0% - черный */
-		/* Вариант 204deg 51% 14% */
-		/* Вариант 210deg 25% 15% */
+		/* Accents */
+		--theme-accent-base: 200deg 25% 95%; /* #EFF4F6 — 15.1:1 */
+		--theme-accent-one: 48deg 65% 78%;
+		--theme-accent-two: 46deg 78% 63%; /* #EAC853 — 10.4:1 */
 
-		/* Акценты */
-		--theme-accent-base: var(--hue) 10% 85%; 
-		--theme-accent-one: 50deg 49% 80%; /* Первый дополнительный акцентный цвет */
-		--theme-accent-two: 50deg 72% 63%; /* 50deg 72% 63% */ /* Второй дополнительный акцентный цвет (был 45deg 80% 50%) */
-		/* --theme-accent-two: 0deg 75% 89%; */
-		/* --theme-accent-base: var(--hue) 97% 71%; */
+		/* Foreground base */
+		--fg-hue: 200deg;
+		--fg-saturation: 30%;
+		--fg-brightness: 96%;
 
-		/* Текст (foreground, цвет-яркость текста рассчитывается ниже на базе --theme-fg) */
-		--fg-hue: var(--hue); /* Общий цвет-оттенок для рассчета градаций цвета */
-		--fg-saturation: var(--saturation); /* Общая насыщенность для рассчета градаций цвета с оттенком, 0% - нет оттенка */
-		--fg-brightness: 98%; /* Яркость для рассчета градаций цвета с оттенком, 100% - начиная от абсолютно белого */
-		--theme-text: var(--theme-color-500); /* Цвет-яркость текста адаптированного под цвет фона */ 
+		/* High-contrast dark mode editorial text (crisp Vietnamese diacritics, zero halation) */
+		--theme-text: #d7e0e5; /* 11.8:1 */
+		--theme-link: 199deg 68% 72%; /* #84C9EB — 8.4:1 */
+		--theme-accent: #e4ecef;
+		--theme-quote: #b2c3cc; /* 8.7:1 */
 
-		/*** ВТОРОСТЕПЕННЫЕ ЦВЕТА (Внкшние ссылки, нейтральный акцент, цитаты) ***/
-		--theme-link: var(--hue) 61% 71%; /* Цвет внешних ссылок */
-		--theme-accent: var(--theme-color-600); /* Нейтральный акцент относительно текста */
-		--theme-quote: var(--theme-text); /* Цвет цитат */
+		--theme-light: #a3b6c0; /* 7.24:1 TOC */
+		--theme-lighter: #93a8b4; /* 6.12:1 dates & reading time */
+		--theme-lightest: #849aa7; /* 5.15:1 subtle labels & line numbers */
 
-		/*** ДОПОЛНИТЕЛЬНЫЕ ЦВЕТА ***/
-		--theme-lightest: var(--theme-color-350);
-		--theme-lighter: var(--theme-color-400);
-		--theme-light: var(--theme-color-450);
-
-		/*** СПЕЦИАЛЬНЫЕ ДЛЯ КАЖДОЙ ТЕМЫ ЦВЕТА (!отличающиеся настройки для разных тем) ***/
+		/* Surfaces */
 		--theme-special-lightest: var(--theme-color-250);
 		--theme-special-lighter: var(--theme-color-200);
 		--theme-special-light: var(--theme-color-150);
-		--theme-special: hsl(var(--hue) var(--saturation) 0% / 0.150);
+		--theme-special: #0a1820;
 
-		/* Подсветка синтаксиса */
+		/* Syntax highlighting */
 		pre code span {
 			color: var(--shiki-dark) !important;
 			font-style: var(--shiki-dark-font-style) !important;
@@ -193,103 +95,128 @@
 		}
 	}
 
-	/* Общие переменные */
 	:root {
-		--theme-bg: var(--bg-hue) var(--bg-saturation) var(--bg-brightness); /* Цвет фона */
-		--theme-fg: var(--fg-hue) var(--fg-saturation) var(--fg-brightness); /* Базовый цвет для рассчета градации цветов */
+		--theme-bg: var(--bg-hue) var(--bg-saturation) var(--bg-brightness);
+		--theme-fg: var(--fg-hue) var(--fg-saturation) var(--fg-brightness);
 
-		/* Градации базового цвета для текста и элементов */
-		--theme-color-900: hsl(var(--theme-fg) / 1.0000);
-		--theme-color-850: hsl(var(--theme-fg) / 0.9675);
-		--theme-color-800: hsl(var(--theme-fg) / 0.935);
-		--theme-color-750: hsl(var(--theme-fg) / 0.880);
-		--theme-color-700: hsl(var(--theme-fg) / 0.825);
-		--theme-color-650: hsl(var(--theme-fg) / 0.785);
-		--theme-color-600: hsl(var(--theme-fg) / 0.745);
-		--theme-color-550: hsl(var(--theme-fg) / 0.675);
-		--theme-color-500: hsl(var(--theme-fg) / 0.605);
-		--theme-color-450: hsl(var(--theme-fg) / 0.500);
-		--theme-color-400: hsl(var(--theme-fg) / 0.395);
-		--theme-color-350: hsl(var(--theme-fg) / 0.290);
-		--theme-color-300: hsl(var(--theme-fg) / 0.185);
-		--theme-color-250: hsl(var(--theme-fg) / 0.150);
-		--theme-color-200: hsl(var(--theme-fg) / 0.115);
-		--theme-color-150: hsl(var(--theme-fg) / 0.080);
-		--theme-color-100: hsl(var(--theme-fg) / 0.045);
-		--theme-color-75: hsl(var(--theme-fg) / 0.03375);
-		--theme-color-50: hsl(var(--theme-fg) / 0.0225);
+		/* Tonal surface scale */
+		--theme-color-950: hsl(var(--theme-fg) / 1);
+		--theme-color-900: hsl(var(--theme-fg) / 0.96);
+		--theme-color-850: hsl(var(--theme-fg) / 0.92);
+		--theme-color-800: hsl(var(--theme-fg) / 0.88);
+		--theme-color-750: hsl(var(--theme-fg) / 0.82);
+		--theme-color-700: hsl(var(--theme-fg) / 0.76);
+		--theme-color-650: hsl(var(--theme-fg) / 0.7);
+		--theme-color-600: hsl(var(--theme-fg) / 0.64);
+		--theme-color-550: hsl(var(--theme-fg) / 0.56);
+		--theme-color-500: hsl(var(--theme-fg) / 0.48);
+		--theme-color-450: hsl(var(--theme-fg) / 0.4);
+		--theme-color-400: hsl(var(--theme-fg) / 0.32);
+		--theme-color-350: hsl(var(--theme-fg) / 0.24);
+		--theme-color-300: hsl(var(--theme-fg) / 0.18);
+		--theme-color-250: hsl(var(--theme-fg) / 0.14);
+		--theme-color-200: hsl(var(--theme-fg) / 0.11);
+		--theme-color-150: hsl(var(--theme-fg) / 0.08);
+		--theme-color-100: hsl(var(--theme-fg) / 0.05);
+		--theme-color-75: hsl(var(--theme-fg) / 0.035);
+		--theme-color-50: hsl(var(--theme-fg) / 0.022);
 
-		/* Переменные подсветки блоков кода rehype-pretty-code */
-		--code-inline-bg: var(--theme-color-150);
+		/* Code block tokens */
+		--code-inline-bg: var(--theme-color-100);
 		--code-bg: var(--theme-special);
-		--code-title-bg: var(--theme-color-200);
+		--code-title-bg: var(--theme-color-150);
 		--code-line-highlight: var(--theme-color-150);
-		--code-line-diff-add: rgba(72, 191, 145, 0.15);
-		--code-line-diff-remove: rgba(248, 85, 82, 0.15);
+		--code-line-diff-add: rgba(72, 191, 145, 0.16);
+		--code-line-diff-remove: rgba(248, 85, 82, 0.16);
+
+		/* Fluid Vietnamese Editorial Scale */
+		--text-h1: clamp(1.625rem, 1.35rem + 1.1vw, 2.125rem);
+		--text-h2: clamp(1.25rem, 1.15rem + 0.45vw, 1.4375rem);
+		--text-h3: clamp(1.09375rem, 1.04rem + 0.25vw, 1.1875rem);
+		--text-h4: 1.0625rem;
 	}
 
 	html {
-		letter-spacing: 0.025em;
+		font-size: 16px;
+		letter-spacing: normal;
+		font-synthesis: none;
 	}
 
-	h1 {
-		@apply text-2xl md:pt-[0.0rem] !important;
+	/* Single lightweight ambient top glow replacing 36 full-screen blur-2xl GPU layers */
+	body::before {
+		content: "";
+		position: fixed;
+		inset: 0 0 auto 0;
+		height: 360px;
+		pointer-events: none;
+		z-index: 0;
+		background:
+			radial-gradient(ellipse 65% 80% at 22% -15%, rgba(56, 189, 248, 0.12), transparent 70%),
+			radial-gradient(ellipse 60% 75% at 78% -15%, rgba(244, 114, 182, 0.09), transparent 70%);
 	}
-	h2 {
-		@apply text-xl md:pt-[0.215rem] !important;
+
+	:root[data-theme="dark"] body::before {
+		background:
+			radial-gradient(ellipse 65% 80% at 22% -15%, rgba(56, 189, 248, 0.08), transparent 70%),
+			radial-gradient(ellipse 60% 75% at 78% -15%, rgba(234, 200, 83, 0.05), transparent 70%);
 	}
-	h3 {
-		@apply text-lg md:pt-[0.250rem] !important; /* было 0.260 проверить!!! */
-	}
+
+	h1,
+	h2,
+	h3,
 	h4 {
-		@apply text-base md:pt-[0.425rem] !important;
+		text-wrap: balance;
 	}
-	h5 {
-		@apply text-base md:pt-[0.425rem] !important;
-	}
-	h6 {
-		@apply text-base md:pt-[0.425rem] !important;
-	}
-	
-	h1, h2, h3, h4, h5, h6 {
-		@apply min-h-8 h-auto !important;
-	}
+}
 
-	/* Нужно для кнопки копирования кода при отключенном rehype-pretty-code */
-	/*
-	pre {
-		@apply relative;
+/* Reduced motion accessibility (WCAG 2.3.3) */
+@media (prefers-reduced-motion: reduce) {
+	html {
+		scroll-behavior: auto !important;
 	}
-	*/
+	*,
+	*::before,
+	*::after {
+		animation-duration: 0.01ms !important;
+		animation-iteration-count: 1 !important;
+		transition-duration: 0.01ms !important;
+	}
+}
+
+/* Responsive Markdown table wrapper */
+.table-wrapper {
+	@apply my-6 w-full overflow-x-auto rounded-lg border border-color-200;
+	-webkit-overflow-scrolling: touch;
+}
+
+.table-wrapper table {
+	@apply my-0 w-full min-w-[28rem] border-collapse;
 }
 
 :root {
-	/* Стиль для блоков кода rehype-pretty-code */
+	/* rehype-pretty-code blocks */
 	figure[data-rehype-pretty-code-figure] {
-		@apply relative m-0 rounded-lg overflow-auto;
+		@apply relative my-6 rounded-lg overflow-hidden border border-color-200;
 
 		figcaption {
 			@apply m-0;
 		}
 
-		/* Стиль для заголовков в блоках кода */
 		[data-rehype-pretty-code-title] {
-			@apply break-words bg-[var(--code-title-bg)] border-b border-bgColor text-textColor px-4 flex items-center text-sm h-10;
+			@apply break-words bg-[var(--code-title-bg)] border-b border-color-200 text-textColor px-4 flex items-center text-xs font-mono h-9;
 
 			& + pre {
-				@apply m-0 rounded-t-none; /* Убираем верхний отступ, если есть заголовок */
-				}
+				@apply m-0 rounded-t-none;
+			}
 		}
 
-		/* Стиль для блоков кода */
 		pre {
-			@apply m-0 static px-0 py-2 max-h-[612px] text-sm;
+			@apply m-0 static px-0 py-3 max-h-[612px] text-[0.875rem] leading-[1.68] overflow-x-auto;
 
-			/* Стиль для содержимого кода */
 			> code {
 				counter-reset: line;
+				font-feature-settings: "calt" 0;
 
-				/* Для блоков с номерами строк */
 				&[data-line-numbers] {
 					> [data-line]::before {
 						counter-increment: line;
@@ -298,12 +225,10 @@
 					}
 				}
 
-				/* Для каждой строки в блоке кода */
 				> [data-line] {
-					@apply px-4 h-6 bg-transparent flex items-center;
+					@apply px-4 min-h-6 bg-transparent flex items-center;
 				}
 
-				/* Для выделенных строк */
 				[data-highlighted-line] {
 					background-color: var(--code-line-highlight);
 				}
@@ -316,50 +241,80 @@
 					background-color: var(--code-line-diff-remove);
 				}
 
-				/* Для выделенных символов */
 				[data-highlighted-chars] > span {
-					@apply py-[4px];
+					@apply py-[2px];
 				}
-
-				/* Для различий в строках (реализовано выше) */
-				/*
-				.diff {
-					&.add {
-						background-color: var(--code-line-diff-add);
-					}
-					&.remove {
-						background-color: var(--code-line-diff-remove);
-					}
-				}
-				*/
 			}
 		}
 	}
 
-	/* Основной стиль для блока pre */
 	pre {
-		@apply bg-[var(--code-bg)] text-[var(--theme-text)] rounded-lg leading-loose m-0;
-		/* @apply bg-[var(--code-bg)] text-[var(--theme-accent)] rounded-lg leading-loose m-0; */
+		@apply bg-[var(--code-bg)] text-[var(--theme-text)] rounded-lg leading-relaxed my-6 overflow-x-auto;
 	}
 
-	/* Стиль для инлайнового кода (rehype pretty code переопределяет стили в tailwind.config.css) */
 	:not(pre) > code {
-		@apply bg-[var(--code-inline-bg)] px-2 py-1 text-sm rounded-lg;
+		@apply bg-[var(--code-inline-bg)] px-1.5 py-0.5 text-[0.875em] rounded font-mono;
 	}
-
-	/* Стиль для кнопки копирования кода rehype-pretty-copy (кнопка реализована отдельно) */
-	/*
-	button.rehype-pretty-copy {
-		@apply absolute top-1 right-1 bg-transparent m-auto size-8 rounded-md p-1 backdrop-blur-none;
-		filter: brightness(var(--brightness)) saturate(0%);
-	}
-	*/
 }
 
-/* ПЕРЕПРОВЕРИТЬ !!! */
 @layer components {
-	/* Переопределение стилей для <mark> в статье */
 	article mark {
 		@apply bg-transparent;
+	}
+
+	/* Vietnamese Editorial Prose Refinements */
+	.prose-vietnamese {
+		font-size: 1.03125rem; /* 16.5px mobile */
+		line-height: 1.74;
+	}
+
+	@media (min-width: 768px) {
+		.prose-vietnamese {
+			font-size: 1.09375rem; /* 17.5px desktop */
+			line-height: 1.78;
+		}
+	}
+
+	.prose-vietnamese h1 {
+		font-size: var(--text-h1);
+		line-height: 1.25;
+		letter-spacing: -0.02em;
+		font-weight: 700;
+	}
+
+	.prose-vietnamese h2 {
+		font-size: var(--text-h2);
+		line-height: 1.35;
+		letter-spacing: -0.012em;
+		font-weight: 600;
+		margin-top: 2.25em;
+		margin-bottom: 0.75em;
+	}
+
+	.prose-vietnamese h3 {
+		font-size: var(--text-h3);
+		line-height: 1.42;
+		letter-spacing: -0.008em;
+		font-weight: 600;
+		margin-top: 1.75em;
+		margin-bottom: 0.5em;
+	}
+
+	.prose-vietnamese h4 {
+		font-size: var(--text-h4);
+		line-height: 1.5;
+		font-weight: 600;
+		margin-top: 1.5em;
+		margin-bottom: 0.4em;
+	}
+
+	.prose-vietnamese p {
+		margin-top: 0;
+		margin-bottom: 1.35em;
+	}
+
+	.prose-vietnamese li {
+		margin-top: 0.35em;
+		margin-bottom: 0.35em;
 	}
 }

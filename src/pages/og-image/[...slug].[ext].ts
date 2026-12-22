@@ -1,7 +1,5 @@
-import SFProRoundedBold from "@/assets/fonts/SF-Pro-Rounded-Bold.latin.base.ttf";
-import SFProRoundedSemibold from "@/assets/fonts/SF-Pro-Rounded-Semibold.latin.base.ttf";
-import SFProRoundedMedium from "@/assets/fonts/SF-Pro-Rounded-Medium.latin.base.ttf";
-import SFProRoundedRegular from "@/assets/fonts/SF-Pro-Rounded-Regular.latin.base.ttf";
+import fs from "node:fs";
+import path from "node:path";
 import { getAllPosts } from "@/data/post";
 import { siteConfig } from "@/site.config";
 import { getFormattedDate } from "@/utils/date";
@@ -10,31 +8,59 @@ import type { APIContext, InferGetStaticPropsType } from "astro";
 import satori, { type SatoriOptions } from "satori";
 import { html } from "satori-html";
 
+function loadFont(fileName: string): Buffer {
+  return fs.readFileSync(
+    path.resolve(process.cwd(), "node_modules/@fontsource/be-vietnam-pro/files", fileName),
+  );
+}
+
 const ogOptions: SatoriOptions = {
-  // debug: true,
   fonts: [
     {
-      data: Buffer.from(SFProRoundedRegular),
-      name: "SF Pro Rounded",
+      data: loadFont("be-vietnam-pro-latin-400-normal.woff"),
+      name: "Be Vietnam Pro",
       style: "normal",
       weight: 400,
     },
-	
     {
-      data: Buffer.from(SFProRoundedMedium),
-      name: "SF Pro Rounded",
+      data: loadFont("be-vietnam-pro-vietnamese-400-normal.woff"),
+      name: "Be Vietnam Pro VN",
+      style: "normal",
+      weight: 400,
+    },
+    {
+      data: loadFont("be-vietnam-pro-latin-500-normal.woff"),
+      name: "Be Vietnam Pro",
       style: "normal",
       weight: 500,
     },
     {
-      data: Buffer.from(SFProRoundedSemibold),
-      name: "SF Pro Rounded",
+      data: loadFont("be-vietnam-pro-vietnamese-500-normal.woff"),
+      name: "Be Vietnam Pro VN",
+      style: "normal",
+      weight: 500,
+    },
+    {
+      data: loadFont("be-vietnam-pro-latin-600-normal.woff"),
+      name: "Be Vietnam Pro",
       style: "normal",
       weight: 600,
     },
     {
-      data: Buffer.from(SFProRoundedBold),
-      name: "SF Pro Rounded",
+      data: loadFont("be-vietnam-pro-vietnamese-600-normal.woff"),
+      name: "Be Vietnam Pro VN",
+      style: "normal",
+      weight: 600,
+    },
+    {
+      data: loadFont("be-vietnam-pro-latin-700-normal.woff"),
+      name: "Be Vietnam Pro",
+      style: "normal",
+      weight: 700,
+    },
+    {
+      data: loadFont("be-vietnam-pro-vietnamese-700-normal.woff"),
+      name: "Be Vietnam Pro VN",
       style: "normal",
       weight: 700,
     },
@@ -44,13 +70,16 @@ const ogOptions: SatoriOptions = {
 };
 
 const markup = (title: string, pubDate: string) =>
-  html` <div tw="flex flex-col w-full h-full bg-[#f2f2f2] text-[#6b6b6b]">
-    <div tw="flex flex-col flex-1 w-full p-10 justify-center">
-      <p tw="text-3xl mb-6 text-[#8e8e8e] font-medium">${pubDate}</p>
-      <h1 tw="text-6xl font-semibold leading-snug text-[#224d67]">${title}</h1>
+  html` <div
+    tw="flex flex-col w-full h-full bg-[#f7f9fa] text-[#1f292e]"
+    style="font-family: 'Be Vietnam Pro', 'Be Vietnam Pro VN', sans-serif;"
+  >
+    <div tw="flex flex-col flex-1 w-full p-12 justify-center">
+      <p tw="text-3xl mb-6 text-[#526168] font-medium">${pubDate}</p>
+      <h1 tw="text-6xl font-bold leading-snug text-[#143b4d]">${title}</h1>
     </div>
     <div
-      tw="flex items-end justify-between w-full p-10 border-t border-[#dbdbdb] text-3xl text-[#6b6b6b]"
+      tw="flex items-end justify-between w-full px-12 py-10 border-t border-[#d4dfe4] text-3xl text-[#526168]"
     >
       <div tw="flex items-center">
         <svg

@@ -7,24 +7,28 @@ import { Icon } from "astro-icon/components";
 
 <site-search class="ms-auto" id="search">
 	<button
-		class="flex h-8 w-8 items-center justify-center rounded-lg drop-shadow-[0px_1.5px_1.5px_rgba(0,0,0,0.175)] hover:text-accent-two"
+		aria-label="Search"
+		class="flex size-11 items-center justify-center rounded-lg text-accent-base transition-colors hover:bg-color-100 hover:text-accent-two focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link sm:size-9"
 		data-open-modal
 		disabled
+		type="button"
 	>
-		<Icon aria-hidden="true" class="h-6 w-6" focusable="false" name="hugeicons:search-01" />
+		<Icon aria-hidden="true" class="size-5 sm:size-5" focusable="false" name="hugeicons:search-01" />
 	</button>
 
 	<dialog
 		aria-label="search"
-		class="h-full max-h-full w-full max-w-full md:h-fit bg-bgColor backdrop:backdrop-blur-xl md:my-8 md:min-h-[6.5rem] 'md:w-5/6' md:max-w-[44rem] md:rounded-lg overflow-y-hidden"
+		class="h-full max-h-full w-full max-w-full md:h-fit bg-bgColor backdrop:backdrop-blur-xl md:my-8 md:min-h-[6.5rem] md:w-5/6 md:max-w-[44rem] md:rounded-lg overflow-y-hidden border border-color-200 shadow-xl"
 	>	
 		<div class="dialog-frame flex flex-col h-[100%] px-4 pt-4 pb-4 md:px-8 md:py-8 gap-4">
 			<!-- Заголовок и кнопка закрытия -->
 			<div class="md:hidden sticky top-0 z-20 flex items-center justify-between bg-bgColor">
 				<h4 class="title flex items-end font-semibold">Search</h4>
 			 	<button
-					class="flex size-8 cursor-pointer items-center justify-center rounded-lg bg-color-100 text-textColor hover:text-accent-base hover:bg-accent-base/5"
+					aria-label="Close search"
+					class="flex size-10 cursor-pointer items-center justify-center rounded-lg bg-color-100 text-textColor hover:text-accent-base hover:bg-accent-base/5"
 					data-close-modal
+					type="button"
 				>	
 					<Icon aria-hidden="true" class="h-6 w-6" focusable="false" name="hugeicons:cancel-01" />
 				</button>

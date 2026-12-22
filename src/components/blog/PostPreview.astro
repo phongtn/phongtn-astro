@@ -9,48 +9,67 @@ type Props<Tag extends HTMLTag> = Polymorphic<{ as: Tag }> & {
 };
 
 const { as: Tag = "div", post, withDesc = false } = Astro.props;
+
+const dateOptions: Intl.DateTimeFormatOptions = {
+	day: "2-digit",
+	month: "short",
+	year: "numeric",
+};
 ---
 
-<div class={withDesc ? "flex flex-col" : "flex flex-col grow sm:flex-row sm:items-center sm:justify-between"}>
-	{!withDesc ? (
-		<>
-			<FormattedDate
-				class="shrink-0 text-lighter text-sm sm:order-2 sm:text-right"
-				date={post.data.publishDate}
-				dateTimeOptions={{
-					// hour: "2-digit",
-					// minute: "2-digit",
-					year: "numeric",
-					month: "long",
-					day: "2-digit",
-				}}
-			/>
-			<Tag class="citrus-link font-medium text-accent-base sm:order-1 sm:flex-gro md:line-clamp-1">
-				<a data-astro-prefetch href={`/posts/${post.id}/`}>
+{
+	!withDesc ? (
+		<div class="group flex flex-col gap-1 py-2.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+			<Tag class="min-w-0 font-medium text-accent-base">
+				<a
+					class="block py-0.5 transition-colors hover:text-accent-two hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link rounded"
+					data-astro-prefetch
+					href={`/posts/${post.id}/`}
+				>
 					{post.data.draft && <span class="text-red-500">(Draft) </span>}
 					{post.data.title}
 				</a>
 			</Tag>
-		</>
-	) : (
-		<>
-			<FormattedDate 
-				class="text-sm shrink-0 text-lighter" 
+			<FormattedDate
+				class="shrink-0 font-mono text-xs text-lighter tabular-nums sm:text-right"
 				date={post.data.publishDate}
-				dateTimeOptions={{
-					// hour: "2-digit",
-					// minute: "2-digit",
-					year: "numeric",
-					month: "long",
-					day: "2-digit",
-				}}
+				dateTimeOptions={dateOptions}
 			/>
-			<Tag class="citrus-link font-medium text-accent-base mt-2.5">
-				<a data-astro-prefetch href={`/posts/${post.id}/`}>
+		</div>
+	) : (
+		<article class="group flex flex-col gap-1.5 py-4 first:pt-0">
+			<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs font-medium text-lighter tabular-nums">
+				<FormattedDate
+					class="shrink-0 font-mono"
+					date={post.data.publishDate}
+					dateTimeOptions={dateOptions}
+				/>
+				{!!post.data.tags?.length && (
+					<>
+						<span aria-hidden="true">·</span>
+						<div class="flex flex-wrap items-center gap-1.5">
+							{post.data.tags.slice(0, 3).map((tag: string) => (
+								<span class="rounded bg-color-100 px-1.5 py-0.5 text-[0.75rem] text-accent-base">
+									#{tag}
+								</span>
+							))}
+						</div>
+					</>
+				)}
+			</div>
+			<Tag class="text-lg font-semibold leading-snug text-accent-base sm:text-[1.1875rem]">
+				<a
+					class="transition-colors hover:text-accent-two hover:underline underline-offset-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-link rounded"
+					data-astro-prefetch
+					href={`/posts/${post.id}/`}
+				>
+					{post.data.draft && <span class="text-red-500">(Draft) </span>}
 					{post.data.title}
 				</a>
 			</Tag>
-			<p class="mt-0.5 line-clamp-2">{post.data.description}</p>
-		</>
-	)}
-</div>
+			<p class="line-clamp-2 text-[0.9375rem] leading-relaxed text-light">
+				{post.data.description}
+			</p>
+		</article>
+	)
+}
