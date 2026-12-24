@@ -1,4 +1,5 @@
 ---
+import GoogleTagManager from "@/components/GoogleTagManager.astro";
 // Standalone interactive guide to Avengers: Doomsday (Vietnamese). The app
 // (map, story, profiles, film list) lives in src/apps/doomsday/app.ts; the
 // "Bắt đầu" button opens the cinematic timeline in player.ts.
@@ -16,6 +17,7 @@ const people = db.people;
 <!doctype html>
 <html lang="vi">
 	<head>
+		<GoogleTagManager part="head" />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 		<meta name="theme-color" content="#060a0e" />
@@ -39,6 +41,7 @@ const people = db.people;
 		/>
 	</head>
 	<body>
+		<GoogleTagManager part="body" />
 		<div id="root">
 			<canvas id="bg"></canvas>
 			<header></header>

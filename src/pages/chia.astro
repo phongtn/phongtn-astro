@@ -1,6 +1,10 @@
+---
+import GoogleTagManager from "@/components/GoogleTagManager.astro";
+---
 <!doctype html>
 <html lang="vi">
 	<head>
+		<GoogleTagManager part="head" />
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
 		<title>Chia tiền chuyến đi</title>
@@ -16,6 +20,7 @@
 		/>
 	</head>
 	<body>
+		<GoogleTagManager part="body" />
 		<main id="app"><noscript>Trang này cần bật JavaScript.</noscript></main>
 		<script>
 			import "@/apps/chia/app";
