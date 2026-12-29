@@ -7,6 +7,8 @@ category: "SQL"
 
 Truy vấn SQL chậm là một trong những nguyên nhân phổ biến nhất khiến ứng dụng web ì ạch, tốn tài nguyên server và làm giảm trải nghiệm người dùng. Note này tổng hợp toàn bộ nội dung buổi chia sẻ **SQL Tuning for Developers** (~60 phút) với 14 keypoint thực tế: từ cách đọc *Execution Plan*, đánh *Index* đúng chỗ, tránh các bẫy thường gặp (`YEAR()`, `UPPER()`, *Scalar-Valued Function*, `LEFT JOIN + IS NOT NULL`) đến giám sát hiệu suất bằng *DMVs* và một case demo giảm thời gian chạy từ **11.25s xuống còn 0.12s**. Dù ví dụ minh hoạ viết cho Microsoft SQL Server, phần lớn nguyên lý đều áp dụng tốt cho Oracle, MySQL và PostgreSQL.
 
+> **Tài liệu gốc:** [Tải slide PDF: SQL Tuning for Developers (9.7 MB)](/notes/sql-tuning-for-developers.pdf)
+
 ## Tổng quan & Agenda
 
 - **Mục tiêu:** Hiểu và áp dụng các kỹ thuật tối ưu hóa truy vấn SQL.
@@ -20,11 +22,29 @@ Truy vấn SQL chậm là một trong những nguyên nhân phổ biến nhất 
 | 3. Demo | Phân tích và cải thiện truy vấn chậm thực tế | 15 phút (25%) |
 | 4. Hỏi đáp | Chia sẻ thắc mắc và tình huống thực tế | 5–10 phút |
 
+```mermaid
+pie showData
+    title Phân bổ thời gian buổi chia sẻ (phút)
+    "Giới thiệu" : 5
+    "14 Keypoint" : 40
+    "Demo thực tế" : 15
+    "Hỏi đáp" : 7
+```
+
 ## Tại sao cần SQL Tuning?
 
 > "Các ứng dụng thường được tối ưu tới 80% chỉ nhờ cải thiện truy vấn SQL."
 
 **Câu chuyện thực tế:** Một ứng dụng web có trang dashboard mất **15 giây** để tải vì truy vấn `JOIN` nhiều bảng nhưng thiếu chỉ mục. Sau khi thêm index và refactor lại query, thời gian giảm xuống chỉ còn **2 giây**, vừa tăng hiệu suất, giảm tải CPU/server, tiết kiệm chi phí hạ tầng, vừa mang lại trải nghiệm mượt mà hơn.
+
+```mermaid
+xychart-beta
+    title "So sánh hiệu suất trước và sau tối ưu (giây)"
+    x-axis ["Tải trang", "Xử lý form", "Báo cáo", "Export dữ liệu"]
+    y-axis "Thời gian (giây)" 0 --> 25
+    bar [15, 8, 23, 12]
+    bar [2, 1.5, 3, 2.5]
+```
 
 ---
 
@@ -32,7 +52,20 @@ Truy vấn SQL chậm là một trong những nguyên nhân phổ biến nhất 
 
 ### Keypoint 1: Hiểu cách cơ sở dữ liệu xử lý truy vấn
 
-Luồng thực thi cơ bản: `SQL Query → Parser → Query Optimizer → Create Execution Plan → (Table Scan / Index Seek / Index Scan / Join Operations) → Execute Query`.
+```mermaid
+flowchart TD
+    Q["SQL Query"] --> P["Parser"]
+    P --> O["Query Optimizer"]
+    O --> EP["Create Execution Plan"]
+    EP --> TS["Table Scan"]
+    EP --> ISK["Index Seek"]
+    EP --> ISC["Index Scan"]
+    EP --> JN["Join Operations"]
+    TS --> EX["Execute Query"]
+    ISK --> EX
+    ISC --> EX
+    JN --> EX
+```
 
 **Cách xem Execution Plan:**
 - **SQL Server:** `SET SHOWPLAN_ALL ON` hoặc nhấn `CTRL+M` trong SSMS.
@@ -84,6 +117,15 @@ SELECT * FROM orders
 WHERE date BETWEEN '2023-01-01' AND '2023-12-31';
 ```
 
+```mermaid
+xychart-beta
+    title "So sánh thời gian chạy: YEAR(date) vs BETWEEN (ms)"
+    x-axis ["CPU Time (ms)", "Elapsed Time (ms)"]
+    y-axis "ms" 0 --> 2000
+    bar [1453, 1758]
+    bar [187, 204]
+```
+
 ---
 
 ### Keypoint 3: Tối ưu chỉ mục (Index)
@@ -93,6 +135,24 @@ Các trường hợp nên cân nhắc tạo index (cấu trúc B-tree):
 - **JOIN:** Cột dùng để kết nối bảng (`ON orders.customer_id = customers.id`).
 - **GROUP BY:** Cột dùng để nhóm dữ liệu (`GROUP BY product_category`).
 - **ORDER BY:** Cột dùng để sắp xếp (`ORDER BY created_date DESC`).
+
+**Cấu trúc B-tree của Index:**
+
+```mermaid
+flowchart TD
+    R["Root (25, 75)"] --> N1["(10, 20)"]
+    R --> N2["(40, 60)"]
+    R --> N3["(80, 90)"]
+    N1 --> L1["(5, 8)"]
+    N1 --> L2["(12, 15, 18)"]
+    N1 --> L3["(22, 24)"]
+    N2 --> L4["(30, 35)"]
+    N2 --> L5["(45, 50, 55)"]
+    N2 --> L6["(65, 70)"]
+    N3 --> L7["(76, 78)"]
+    N3 --> L8["(82, 85, 88)"]
+    N3 --> L9["(92, 95, 98)"]
+```
 
 **Covering Index** chứa tất cả cột cần truy xuất để tránh truy cập ngược lại bảng gốc:
 
@@ -125,6 +185,16 @@ WHERE order_id = 3175 AND transaction_date >= '2023-01-01';
 
 - **`WHERE`:** Lọc **trước** khi `JOIN` và `GROUP BY` (luôn ưu tiên).
 - **`HAVING`:** Lọc **sau** khi `GROUP BY` (chỉ dùng cho điều kiện trên kết quả tổng hợp).
+
+```mermaid
+flowchart TD
+    S1["1. Bảng gốc (1,000,000 dòng)"] --> S2["2. Lọc sớm WHERE"]
+    S2 --> S3["3. Kết quả lọc (10,000 dòng)"]
+    S3 --> S4["4. JOIN (xử lý ít dữ liệu)"]
+    S4 --> S5["5. GROUP BY (tính toán nhóm)"]
+    S5 --> S6["6. Lọc sau HAVING (kém hiệu quả nếu lọc muộn)"]
+    S6 --> S7["7. Kết quả cuối (500 dòng)"]
+```
 
 ```sql
 -- Trước: Lọc muộn trong HAVING (~1,250,000 dòng trung gian)
@@ -170,6 +240,15 @@ WHERE date BETWEEN '2023-01-01' AND '2023-12-31';
 - **Dữ liệu nhỏ, dùng 1 lần → CTE:** Cải thiện khả năng đọc code, phạm vi trong một truy vấn nhưng không lưu kết quả trực tiếp và không đánh index được.
 - **Dữ liệu lớn, dùng lại nhiều lần → Bảng tạm (`#temp`) + Index:** Lưu kết quả trung gian, tránh tính toán lặp lại và có thể tạo chỉ mục để tăng tốc các bước `JOIN`/`GROUP BY`.
 
+```mermaid
+flowchart TD
+    START{"Khối lượng dữ liệu?"}
+    START -->|"Nhỏ"| REUSE{"Sử dụng lại?"}
+    START -->|"Lớn"| TEMP["Bảng tạm (#temp) + chỉ mục"]
+    REUSE -->|"Một lần"| CTE["Dùng CTE"]
+    REUSE -->|"Nhiều lần"| TEMP
+```
+
 > **Lưu ý:** Bảng tạm gây tải lên `tempdb`, chỉ nên dùng khi tập dữ liệu trung gian lớn và cần tái sử dụng.
 
 ---
@@ -208,6 +287,13 @@ Với ví dụ `GROUP BY category_id, product_type` kèm covering index `(catego
 
 Gọi SVF trong `SELECT` hoặc `WHERE` khiến database thực thi **từng dòng một** (1,000 dòng = 1,000 lần gọi hàm), optimizer không "nhìn thấy" bên trong hàm và tốn chi phí chuyển ngữ cảnh.
 
+```mermaid
+flowchart LR
+    MAIN["Truy vấn chính"] --> LOOP{"Lặp lại (Dòng 1..N)"}
+    LOOP --> SVF["Gọi SVF"]
+    SVF --> DB["Database"]
+```
+
 ```sql
 -- Trước: Gọi dbo.GetTotalValue(id) lặp lại cho từng dòng
 SELECT id, dbo.GetTotalValue(id) AS total_value
@@ -231,6 +317,15 @@ LEFT JOIN CTE c ON t1.id = c.id;
 ### Keypoint 10: Sử dụng Materialized View (Indexed View)
 
 Lưu trữ vật lý kết quả tổng hợp (`SUM`, `COUNT`, `AVG`) để truy xuất trực tiếp thay vì tính lại mỗi lần chạy báo cáo/dashboard.
+
+```mermaid
+flowchart TD
+    RAW["Bảng gốc (dữ liệu thô)"] --> CALC["Tính toán 1 lần (GROUP BY, SUM, COUNT)"]
+    CALC --> IV["Indexed View (lưu vật lý)"]
+    Q1["Truy vấn 1"] --> IV
+    Q2["Truy vấn 2"] --> IV
+    Q3["Truy vấn 3"] --> IV
+```
 
 ```sql
 CREATE VIEW dbo.vw_TotalValue
@@ -263,6 +358,14 @@ SELECT id, total_value FROM dbo.vw_TotalValue;
 | **LEFT JOIN** | 650 ms | 1,580 | Cần giữ lại mọi dòng bảng trái |
 | **LEFT JOIN + IS NOT NULL** | 720 ms | 1,620 | Mâu thuẫn logic, nên tránh |
 
+```mermaid
+xychart-beta
+    title "So sánh thời gian thực thi theo loại JOIN (ms)"
+    x-axis ["INNER JOIN", "LEFT JOIN", "LEFT JOIN + IS NOT NULL"]
+    y-axis "ms" 0 --> 800
+    bar [250, 650, 720]
+```
+
 ---
 
 ### Keypoint 12: Sử dụng Stored Procedure
@@ -270,6 +373,16 @@ SELECT id, total_value FROM dbo.vw_TotalValue;
 - **Hiệu suất:** Cache execution plan sau lần biên dịch đầu tiên, giảm traffic mạng.
 - **Bảo mật:** Phòng chống SQL Injection khi truyền tham số, kiểm soát quyền truy cập tốt hơn.
 - **Bảo trì & Batching:** Tập trung business logic một chỗ, dễ bọc transaction và `TRY/CATCH`, giảm round-trip client–server.
+
+```mermaid
+flowchart TD
+    CALL["Gọi Stored Procedure"] --> HIT{"Đã có Execution Plan cache?"}
+    HIT -->|"Có"| REUSE["Dùng Plan đã cache"]
+    HIT -->|"Không"| COMP["Biên dịch & tạo Plan mới"]
+    COMP --> SAVE["Cache Execution Plan"]
+    REUSE --> RUN["Thực thi Stored Procedure"]
+    SAVE --> RUN
+```
 
 ```sql
 CREATE PROCEDURE GetRecentOrders
@@ -406,6 +519,34 @@ WHERE o.date >= '2023-01-01' AND o.date < '2024-01-01'
 | Logical Reads | 15,620 | 12 | -99.9% |
 | Physical Reads | 280 | 0 | -100% |
 | Dòng đọc từ disk | ~1.05M | 12 | 99.999% |
+
+```mermaid
+flowchart LR
+    subgraph B["Trước tối ưu (11.25s)"]
+        B1["Table Scan: orders (55%)"] --> B2["Nested Loops (20%)"]
+        B2 --> B3["Table Scan: customers (25%)"]
+    end
+    subgraph A["Sau tối ưu (0.12s)"]
+        A1["Index Seek: customers (15%)"] --> A3["Merge Join (65%)"]
+        A2["Index Seek: orders (20%)"] --> A3
+    end
+```
+
+## Kết luận
+
+```mermaid
+xychart-beta
+    title "Cải thiện tổng thể sau khi tối ưu SQL"
+    x-axis ["Thời gian (giây)", "CPU Usage (%)", "I/O (%)", "Memory (%)"]
+    y-axis "Giá trị" 0 --> 105
+    bar [15, 80, 100, 75]
+    bar [2, 20, 15, 25]
+```
+
+- Giảm thời gian thực thi từ **15 giây xuống 2 giây**.
+- Tăng khả năng xử lý đồng thời lên tới **400%**.
+- Giảm tải CPU server từ **80% xuống 20%**.
+- Cải thiện đáng kể trải nghiệm người dùng và hoãn việc nâng cấp phần cứng tốn kém.
 
 ---
 
