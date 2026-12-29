@@ -3,495 +3,656 @@ import GoogleTagManager from "@/components/GoogleTagManager.astro";
 import { type MapInfo, maps } from "@/apps/map3d/maps";
 
 export function getStaticPaths() {
-	return maps.map((info) => ({ params: { map: info.slug }, props: { info } }));
+  return maps.map((info) => ({ params: { map: info.slug }, props: { info } }));
 }
 
 interface Props {
-	info: MapInfo;
+  info: MapInfo;
 }
 
 const { info } = Astro.props;
-const url = new URL(`/notes/research/running/${info.slug}/index.html`, Astro.site).href;
-const poster = new URL(`/notes/research/running/${info.slug}/poster.jpg`, Astro.site).href;
+const url = new URL(
+  `/notes/research/running/${info.slug}/index.html`,
+  Astro.site,
+).href;
+const poster = new URL(
+  `/notes/research/running/${info.slug}/poster.jpg`,
+  Astro.site,
+).href;
 ---
 
 <!doctype html>
 <html lang="vi">
-	<head>
-		<GoogleTagManager part="head" />
-		<meta charset="utf-8" />
-		<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-		<title>{info.title}</title>
-		<meta name="description" content={info.description} />
-		<link rel="canonical" href={url} />
-		<meta name="theme-color" content="#d8d4cb" />
-		<meta property="og:type" content="article" />
-		<meta property="og:locale" content="vi_VN" />
-		<meta property="og:url" content={url} />
-		<meta property="og:title" content={info.title} />
-		<meta property="og:description" content={info.description} />
-		<meta property="og:image" content={poster} />
-		<meta name="twitter:card" content="summary_large_image" />
-		<link rel="icon" href="/icon.svg" type="image/svg+xml" />
-		<link rel="preconnect" href="https://fonts.googleapis.com" />
-		<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-		<link
-			rel="stylesheet"
-			href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Lora:ital,wght@1,500&display=swap"
-		/>
-	</head>
-	<body>
-		<GoogleTagManager part="body" />
-		<main>
-			<div id="stage">
-				<div id="labels"></div>
-				<div id="runner" aria-hidden="true"></div>
-				<a class="pill back" href="/notes/">← Ghi chú</a>
-				<button class="pill reset" id="reset" type="button">Về góc đầu</button>
-				<p class="hint">
-					<span class="touch">Một ngón để xoay, hai ngón để phóng to</span>
-					<span class="mouse">Kéo để xoay, cuộn để phóng to</span>
-				</p>
-				<p class="loading" role="status">Đang dựng bản đồ…</p>
-				<div class="failed">
-					<img src={`/notes/research/running/${info.slug}/poster.jpg`} alt="" />
-					<p>Không dựng được bản đồ 3D trên trình duyệt này. Bạn thử tải lại trang nhé.</p>
-				</div>
-			</div>
+  <head>
+    <GoogleTagManager part="head" />
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,viewport-fit=cover"
+    />
+    <title>{info.title}</title>
+    <meta name="description" content={info.description} />
+    <link rel="canonical" href={url} />
+    <meta name="theme-color" content="#d8d4cb" />
+    <meta property="og:type" content="article" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:url" content={url} />
+    <meta property="og:title" content={info.title} />
+    <meta property="og:description" content={info.description} />
+    <meta property="og:image" content={poster} />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/icon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      rel="stylesheet"
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600&family=Lora:ital,wght@1,500&display=swap"
+    />
+  </head>
+  <body>
+    <GoogleTagManager part="body" />
+    <main>
+      <div id="stage">
+        <div id="labels"></div>
+        <div id="runner" aria-hidden="true"></div>
+        <a class="pill back" href="/notes/" aria-label="Về trang Ghi chú">
+          <svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="M15 5l-7 7 7 7"></path></svg
+          >
+        </a>
+        <p class="name-tag" aria-hidden="true">{info.heading}</p>
+        <button
+          class="pill reset"
+          id="reset"
+          type="button"
+          aria-label="Về góc nhìn đầu"
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true"
+            ><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"></path></svg
+          >
+        </button>
+        <p class="hint">
+          <span class="touch">Một ngón để xoay, hai ngón để phóng to</span>
+          <span class="mouse">Kéo để xoay, cuộn để phóng to</span>
+        </p>
+        <p class="loading" role="status">Đang dựng bản đồ…</p>
+        <div class="failed">
+          <img src={`/notes/research/running/${info.slug}/poster.jpg`} alt="" />
+          <p>
+            Không dựng được bản đồ 3D trên trình duyệt này. Bạn thử tải lại
+            trang nhé.
+          </p>
+        </div>
+      </div>
 
-			<div id="panel">
-				<div class="layers">
-					<button class="solid" id="toggle" type="button">Tách lớp</button>
-					<input type="range" id="explode" min="0" max="100" value="0" aria-label="Độ tách lớp" />
-				</div>
-
-				<section class="ride">
-					<div class="readout">
-						<strong id="r-km"></strong><span id="r-el"></span><span id="r-time"></span>
-						<button class="outline" id="play" type="button" aria-pressed="false">Chạy thử</button>
-					</div>
-					<div
-						id="profile"
-						role="slider"
-						tabindex="0"
-						aria-label="Vị trí trên cung đường"
-						aria-valuemin="0"
-						aria-valuemax="1"
-						aria-valuenow="0"
-					>
-						<svg aria-hidden="true">
-							<path id="p-area"></path><path id="p-ticks"></path><path id="p-line"></path>
-							<path id="p-cur"></path><circle id="p-dot" r="6"></circle>
-						</svg>
-					</div>
-				</section>
-
-				<header>
-					<h1>{info.heading}</h1>
-					<p>{info.note}</p>
-				</header>
-				<dl>
-					<div><dt>Quãng đường</dt><dd id="s-km"></dd></div>
-					<div><dt>Leo dốc</dt><dd id="s-up"></dd></div>
-					<div><dt>Ước tính</dt><dd id="s-time"></dd></div>
-				</dl>
-				<ol id="ways"></ol>
-				<footer>
-					Địa danh: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener"
-						>© OpenStreetMap contributors</a
-					>. Địa hình: Copernicus WorldDEM-30 © DLR e.V. 2010–2014 và © Airbus Defence and Space GmbH
-					2014–2018, do EU và ESA cung cấp.
-				</footer>
-			</div>
-		</main>
-		<script type="application/json" id="map-info" is:inline set:html={JSON.stringify(info)} />
-		<script>
-			import "@/apps/map3d/app";
-		</script>
-		<style is:global>
-			:root {
-				color-scheme: light;
-				--ink: #1c2330;
-				--ink2: #596375;
-				--rule: #e2e0d9;
-				--paper: #f6f5f1;
-				--red: #d23f22;
-			}
-			* {
-				box-sizing: border-box;
-				margin: 0;
-			}
-			html,
-			body {
-				height: 100%;
-				overflow: hidden;
-				overscroll-behavior: none;
-				background: #d8d4cb;
-			}
-			body {
-				color: var(--ink);
-				font:
-					400 15px/1.45 "Be Vietnam Pro",
-					system-ui,
-					sans-serif;
-				-webkit-text-size-adjust: 100%;
-			}
-			button {
-				font: inherit;
-				color: inherit;
-				cursor: pointer;
-				border: 0;
-				background: none;
-				-webkit-tap-highlight-color: transparent;
-			}
-			:focus-visible {
-				outline: 2px solid var(--red);
-				outline-offset: 2px;
-			}
-			main {
-				height: 100vh;
-				height: 100dvh;
-				display: grid;
-				grid-template-rows: 54% minmax(0, 1fr);
-			}
-			#stage {
-				position: relative;
-				overflow: hidden;
-				min-width: 0;
-			}
-			#stage canvas {
-				position: absolute;
-				inset: 0;
-				display: block;
-				touch-action: none;
-				cursor: grab;
-			}
-			#labels {
-				position: absolute;
-				inset: 0;
-				pointer-events: none;
-				overflow: hidden;
-			}
-			.badge {
-				flex: none;
-				display: inline-grid;
-				place-items: center;
-				width: 18px;
-				height: 18px;
-				border-radius: 50%;
-				background: var(--red);
-				color: #fff;
-				font-size: 11px;
-				font-weight: 600;
-				line-height: 1;
-			}
-			.label {
-				position: absolute;
-				left: 0;
-				top: 0;
-				display: inline-flex;
-				align-items: center;
-				gap: 5px;
-				padding: 3px 8px 3px 4px;
-				border-radius: 12px;
-				background: #fff;
-				font-size: 12.5px;
-				font-weight: 500;
-				line-height: 18px;
-				white-space: nowrap;
-				pointer-events: auto;
-				box-shadow: 0 1px 3px rgb(20 20 10 / 0.3);
-			}
-			.label:not(.lake)::after {
-				content: "";
-				position: absolute;
-				left: var(--tip, 50%);
-				top: 100%;
-				width: 2px;
-				height: 9px;
-				margin-left: -1px;
-				background: #fff;
-			}
-			.label.minor {
-				padding: 1px 7px;
-				font-size: 11.5px;
-				font-weight: 400;
-				background: #f1ecdc;
-			}
-			.label.lake {
-				padding: 0 6px;
-				background: #dcebf5;
-				color: #1f5578;
-				font-size: 11.5px;
-				font-weight: 400;
-				pointer-events: none;
-			}
-			.label.on {
-				background: var(--ink);
-				color: #fff;
-			}
-			.label.on::after {
-				background: var(--ink) !important;
-			}
-			.label.short {
-				padding: 3px;
-			}
-			.label.short .name {
-				display: none;
-			}
-			.label.off {
-				visibility: hidden;
-			}
-			#runner {
-				position: absolute;
-				left: -8px;
-				top: -8px;
-				width: 16px;
-				height: 16px;
-				border-radius: 50%;
-				background: var(--red);
-				border: 3px solid #fff;
-				box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
-				pointer-events: none;
-			}
-			.pill {
-				position: absolute;
-				top: calc(10px + env(safe-area-inset-top));
-				padding: 11px 15px;
-				border-radius: 999px;
-				background: var(--ink);
-				color: #fff;
-				font-size: 13px;
-				font-weight: 500;
-				line-height: 1.4;
-				text-decoration: none;
-			}
-			.back {
-				left: calc(12px + env(safe-area-inset-left));
-			}
-			.reset {
-				right: 12px;
-				background: #fff;
-				color: var(--ink);
-			}
-			.hint {
-				position: absolute;
-				left: 0;
-				right: 0;
-				bottom: 26px;
-				text-align: center;
-				font-size: 12.5px;
-				pointer-events: none;
-			}
-			.hint span {
-				padding: 4px 11px;
-				border-radius: 999px;
-				background: rgb(255 255 255 / 0.86);
-			}
-			.hint .mouse {
-				display: none;
-			}
-			@media (hover: hover) and (pointer: fine) {
-				.hint .mouse {
-					display: inline;
-				}
-				.hint .touch {
-					display: none;
-				}
-			}
-			#stage[data-touched] .hint {
-				display: none;
-			}
-			.loading,
-			.failed {
-				position: absolute;
-				inset: 0;
-				display: grid;
-				place-content: center;
-				text-align: center;
-				background: #d8d4cb;
-			}
-			.failed {
-				display: none;
-				gap: 12px;
-				padding: 64px 20px 20px;
-			}
-			.failed img {
-				max-width: 100%;
-				max-height: 34vh;
-				margin: auto;
-				border-radius: 8px;
-			}
-			body[data-ready] .loading {
-				display: none;
-			}
-			body[data-ready="failed"] .failed {
-				display: grid;
-			}
-			#panel {
-				overflow-y: auto;
-				overscroll-behavior: contain;
-				background: var(--paper);
-				padding: 12px 16px calc(20px + env(safe-area-inset-bottom));
-				position: relative;
-				margin-top: -16px;
-				border-radius: 16px 16px 0 0;
-				display: flex;
-				flex-direction: column;
-				gap: 14px;
-			}
-			#panel > * {
-				flex: none;
-			}
-			.layers {
-				display: flex;
-				align-items: center;
-				gap: 14px;
-			}
-			.solid,
-			.outline {
-				min-height: 44px;
-				padding: 0 18px;
-				border-radius: 999px;
-				font-weight: 600;
-				font-size: 14px;
-			}
-			.solid {
-				min-width: 108px;
-				background: var(--ink);
-				color: #fff;
-			}
-			.outline {
-				margin-left: auto;
-				min-width: 100px;
-				border: 1.5px solid var(--ink);
-			}
-			#explode {
-				flex: 1;
-				min-width: 0;
-				height: 44px;
-				margin: 0;
-				accent-color: var(--red);
-			}
-			.readout {
-				display: flex;
-				align-items: center;
-				gap: 12px;
-				white-space: nowrap;
-				font-variant-numeric: tabular-nums;
-				color: var(--ink2);
-				font-size: 14px;
-			}
-			.readout strong {
-				color: var(--ink);
-				font-size: 17px;
-				font-weight: 600;
-			}
-			#profile {
-				margin-top: 6px;
-				touch-action: pan-y;
-				cursor: ew-resize;
-				border-radius: 8px;
-				background: #fff;
-			}
-			#profile svg {
-				display: block;
-				width: 100%;
-				height: 84px;
-				pointer-events: none;
-			}
-			#p-area {
-				fill: #f7d9d0;
-			}
-			#p-line {
-				fill: none;
-				stroke: var(--red);
-				stroke-width: 2;
-				stroke-linejoin: round;
-			}
-			#p-ticks {
-				stroke: #d9a899;
-				stroke-width: 1;
-			}
-			#p-cur {
-				stroke: var(--ink);
-				stroke-width: 1.5;
-			}
-			#p-dot {
-				fill: var(--red);
-				stroke: #fff;
-				stroke-width: 2.5;
-			}
-			h1 {
-				font:
-					italic 500 27px/1.2 Lora,
-					Georgia,
-					serif;
-			}
-			header p {
-				margin-top: 3px;
-				color: var(--ink2);
-				font-size: 14px;
-			}
-			dl {
-				display: flex;
-				justify-content: space-between;
-				gap: 10px;
-				padding: 12px 0;
-				border-block: 1px solid var(--rule);
-			}
-			dt {
-				font-size: 13px;
-				color: var(--ink2);
-			}
-			dd {
-				font-size: 17px;
-				font-weight: 600;
-				white-space: nowrap;
-			}
-			ol {
-				list-style: none;
-				padding: 0;
-			}
-			#ways button {
-				width: 100%;
-				min-height: 44px;
-				padding: 0 8px;
-				display: flex;
-				align-items: center;
-				gap: 10px;
-				text-align: left;
-				border-radius: 8px;
-			}
-			#ways .name {
-				font-weight: 500;
-			}
-			#ways .meta {
-				margin-left: auto;
-				text-align: right;
-				font-size: 13px;
-				color: var(--ink2);
-			}
-			#ways [aria-current="true"] {
-				background: #ebe8de;
-			}
-			footer {
-				font-size: 13px;
-				color: var(--ink2);
-			}
-			footer a {
-				color: inherit;
-			}
-			@media (min-width: 860px), (orientation: landscape) and (max-height: 520px) {
-				main {
-					grid-template: minmax(0, 1fr) / minmax(0, 1fr) minmax(300px, 380px);
-				}
-				#panel {
-					margin-top: 0;
-					border-radius: 0;
-					padding: 20px 20px 24px;
-				}
-			}
-		</style>
-	</body>
+      <div id="panel" data-open="false">
+        <button
+          id="grip"
+          type="button"
+          aria-expanded="false"
+          aria-controls="more"
+        >
+          <span class="bar"></span><span class="sr"
+            >Danh sách mốc và thông số</span
+          >
+        </button>
+        <section class="ride">
+          <div class="readout">
+            <button
+              class="round"
+              id="play"
+              type="button"
+              aria-pressed="false"
+              aria-label="Chạy thử"
+            >
+              <svg class="go" viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M8 5v14l11-7z"></path></svg
+              >
+              <svg class="halt" viewBox="0 0 24 24" aria-hidden="true"
+                ><path d="M7 5h4v14H7zM13 5h4v14h-4z"></path></svg
+              >
+            </button>
+            <strong id="r-km"></strong><span id="r-el"></span><span id="r-time"
+            ></span>
+            <button class="solid" id="toggle" type="button">Tách lớp</button>
+          </div>
+          <div
+            id="profile"
+            role="slider"
+            tabindex="0"
+            aria-label="Vị trí trên cung đường"
+            aria-valuemin="0"
+            aria-valuemax="1"
+            aria-valuenow="0"
+          >
+            <svg aria-hidden="true">
+              <path id="p-area"></path><path id="p-ticks"></path><path
+                id="p-line"></path>
+              <path id="p-cur"></path><circle id="p-dot" r="6"></circle>
+            </svg>
+          </div>
+        </section>
+        <div id="more">
+          <label class="layers">
+            <span>Độ tách lớp</span>
+            <input type="range" id="explode" min="0" max="100" value="0" />
+          </label>
+          <header>
+            <h1>{info.heading}</h1>
+            <p>{info.note}</p>
+          </header>
+          <dl>
+            <div><dt>Quãng đường</dt><dd id="s-km"></dd></div>
+            <div><dt>Leo dốc</dt><dd id="s-up"></dd></div>
+            <div><dt>Ước tính</dt><dd id="s-time"></dd></div>
+          </dl>
+          <ol id="ways"></ol>
+          <footer>
+            Địa danh: <a
+              href="https://www.openstreetmap.org/copyright"
+              target="_blank"
+              rel="noopener">© OpenStreetMap contributors</a
+            >. Địa hình: Copernicus WorldDEM-30 © DLR e.V. 2010–2014 và ©
+            Airbus Defence and Space GmbH 2014–2018, do EU và ESA cung cấp.
+          </footer>
+        </div>
+      </div>
+    </main>
+    <script
+      type="application/json"
+      id="map-info"
+      is:inline
+      set:html={JSON.stringify(info)}
+    />
+    <script>
+      import "@/apps/map3d/app";
+    </script>
+    <style is:global>
+      :root {
+        color-scheme: light;
+        --ink: #1c2330;
+        --ink2: #596375;
+        --rule: #e2e0d9;
+        --paper: #f6f5f1;
+        --red: #d23f22;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+      }
+      html,
+      body {
+        height: 100%;
+        overflow: hidden;
+        overscroll-behavior: none;
+        background: #d8d4cb;
+      }
+      body {
+        color: var(--ink);
+        font:
+          400 15px/1.45 "Be Vietnam Pro",
+          system-ui,
+          sans-serif;
+        -webkit-text-size-adjust: 100%;
+      }
+      button {
+        font: inherit;
+        color: inherit;
+        cursor: pointer;
+        border: 0;
+        background: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      :focus-visible {
+        outline: 2px solid var(--red);
+        outline-offset: 2px;
+      }
+      main {
+        --peek: calc(150px + env(safe-area-inset-bottom));
+        position: relative;
+        height: 100vh;
+        height: 100dvh;
+      }
+      #stage {
+        position: absolute;
+        inset: 0 0 calc(var(--peek) - 16px);
+        overflow: hidden;
+      }
+      .sr {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip-path: inset(50%);
+      }
+      #stage canvas {
+        position: absolute;
+        inset: 0;
+        display: block;
+        touch-action: none;
+        cursor: grab;
+      }
+      #labels {
+        position: absolute;
+        inset: 0;
+        pointer-events: none;
+        overflow: hidden;
+      }
+      .badge {
+        flex: none;
+        display: inline-grid;
+        place-items: center;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: var(--red);
+        color: #fff;
+        font-size: 11px;
+        font-weight: 600;
+        line-height: 1;
+      }
+      .label {
+        position: absolute;
+        left: 0;
+        top: 0;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        padding: 3px 8px 3px 4px;
+        border-radius: 12px;
+        background: #fff;
+        font-size: 12.5px;
+        font-weight: 500;
+        line-height: 18px;
+        white-space: nowrap;
+        pointer-events: none;
+        box-shadow: 0 1px 3px rgb(20 20 10 / 0.3);
+      }
+      .label:not(.lake)::after {
+        content: "";
+        position: absolute;
+        left: var(--tip, 50%);
+        top: 100%;
+        width: 2px;
+        height: 9px;
+        margin-left: -1px;
+        background: #fff;
+      }
+      .label.minor {
+        padding: 1px 7px;
+        font-size: 11.5px;
+        font-weight: 400;
+        background: #f1ecdc;
+      }
+      .label.lake {
+        padding: 0 6px;
+        background: #dcebf5;
+        color: #1f5578;
+        font-size: 11.5px;
+        font-weight: 400;
+        pointer-events: none;
+      }
+      .label.on {
+        background: var(--ink);
+        color: #fff;
+      }
+      .label.on::after {
+        background: var(--ink) !important;
+      }
+      .label.short {
+        padding: 3px;
+      }
+      .label.short .name {
+        display: none;
+      }
+      .label.off {
+        visibility: hidden;
+      }
+      #runner {
+        position: absolute;
+        left: -8px;
+        top: -8px;
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        background: var(--red);
+        border: 3px solid #fff;
+        box-shadow: 0 1px 4px rgb(0 0 0 / 0.45);
+        pointer-events: none;
+      }
+      .pill {
+        position: absolute;
+        top: calc(10px + env(safe-area-inset-top));
+        display: grid;
+        place-items: center;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        border-radius: 50%;
+        background: #fff;
+        color: var(--ink);
+        box-shadow: 0 1px 4px rgb(20 20 10 / 0.25);
+      }
+      .pill svg {
+        width: 20px;
+        height: 20px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .back {
+        left: calc(12px + env(safe-area-inset-left));
+      }
+      .reset {
+        right: 12px;
+      }
+      .name-tag {
+        position: absolute;
+        top: calc(17px + env(safe-area-inset-top));
+        left: 64px;
+        right: 64px;
+        text-align: center;
+        font:
+          italic 500 20px/30px Lora,
+          Georgia,
+          serif;
+        pointer-events: none;
+        white-space: nowrap;
+      }
+      #stage[data-night="true"] .name-tag {
+        color: #fff;
+      }
+      .hint {
+        position: absolute;
+        left: 0;
+        right: 0;
+        bottom: 28px;
+        text-align: center;
+        font-size: 12.5px;
+        pointer-events: none;
+      }
+      .hint span {
+        padding: 4px 11px;
+        border-radius: 999px;
+        background: rgb(255 255 255 / 0.86);
+      }
+      .hint .mouse {
+        display: none;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .hint .mouse {
+          display: inline;
+        }
+        .hint .touch {
+          display: none;
+        }
+      }
+      #stage[data-touched] .hint {
+        display: none;
+      }
+      .loading,
+      .failed {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        text-align: center;
+        background: #d8d4cb;
+      }
+      .failed {
+        display: none;
+        gap: 12px;
+        padding: 64px 20px 20px;
+      }
+      .failed img {
+        max-width: 100%;
+        max-height: 34vh;
+        margin: auto;
+        border-radius: 8px;
+      }
+      body[data-ready] .loading {
+        display: none;
+      }
+      body[data-ready="failed"] .failed {
+        display: grid;
+      }
+      #panel {
+        position: absolute;
+        inset: auto 0 0;
+        height: var(--peek);
+        display: flex;
+        flex-direction: column;
+        background: var(--paper);
+        border-radius: 16px 16px 0 0;
+        box-shadow: 0 -2px 12px rgb(20 20 10 / 0.14);
+        transition: height 0.28s ease;
+        overflow: hidden;
+      }
+      #panel[data-open="true"] {
+        height: min(72%, 560px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #panel {
+          transition: none;
+        }
+      }
+      #grip {
+        flex: none;
+        height: 26px;
+        display: grid;
+        place-items: center;
+        touch-action: none;
+      }
+      .bar {
+        width: 44px;
+        height: 5px;
+        border-radius: 3px;
+        background: #b5b2a8;
+      }
+      .ride {
+        flex: none;
+        padding: 0 14px 8px;
+      }
+      #more {
+        flex: 1;
+        min-height: 0;
+        overflow-y: auto;
+        overscroll-behavior: contain;
+        padding: 6px 16px calc(20px + env(safe-area-inset-bottom));
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+      }
+      #panel[data-open="false"] #more {
+        visibility: hidden;
+      }
+      #more > * {
+        flex: none;
+      }
+      .layers {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        font-size: 14px;
+      }
+      .solid {
+        margin-left: auto;
+        height: 44px;
+        min-width: 92px;
+        padding: 0 14px;
+        border-radius: 999px;
+        font-weight: 600;
+        font-size: 14px;
+        background: var(--ink);
+        color: #fff;
+      }
+      .round {
+        flex: none;
+        width: 44px;
+        height: 44px;
+        padding: 0;
+        display: grid;
+        place-items: center;
+        border-radius: 50%;
+        background: var(--red);
+        color: #fff;
+      }
+      .round svg {
+        width: 22px;
+        height: 22px;
+        fill: currentColor;
+      }
+      .round[aria-pressed="false"] .halt,
+      .round[aria-pressed="true"] .go {
+        display: none;
+      }
+      #explode {
+        flex: 1;
+        min-width: 0;
+        height: 44px;
+        margin: 0;
+        accent-color: var(--red);
+      }
+      .readout {
+        display: flex;
+        align-items: center;
+        gap: 9px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+        color: var(--ink2);
+        font-size: 14px;
+      }
+      .readout strong {
+        color: var(--ink);
+        font-size: 17px;
+        font-weight: 600;
+      }
+      #profile {
+        margin-top: 6px;
+        touch-action: pan-y;
+        cursor: ew-resize;
+        border-radius: 8px;
+        background: #fff;
+      }
+      #profile svg {
+        display: block;
+        width: 100%;
+        height: 58px;
+        pointer-events: none;
+      }
+      #p-area {
+        fill: #f7d9d0;
+      }
+      #p-line {
+        fill: none;
+        stroke: var(--red);
+        stroke-width: 2;
+        stroke-linejoin: round;
+      }
+      #p-ticks {
+        stroke: #d9a899;
+        stroke-width: 1;
+      }
+      #p-cur {
+        stroke: var(--ink);
+        stroke-width: 1.5;
+      }
+      #p-dot {
+        fill: var(--red);
+        stroke: #fff;
+        stroke-width: 2.5;
+      }
+      h1 {
+        font:
+          italic 500 27px/1.2 Lora,
+          Georgia,
+          serif;
+      }
+      header p {
+        margin-top: 3px;
+        color: var(--ink2);
+        font-size: 14px;
+      }
+      dl {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 12px 0;
+        border-block: 1px solid var(--rule);
+      }
+      dt {
+        font-size: 13px;
+        color: var(--ink2);
+      }
+      dd {
+        font-size: 17px;
+        font-weight: 600;
+        white-space: nowrap;
+      }
+      ol {
+        list-style: none;
+        padding: 0;
+      }
+      #ways button {
+        width: 100%;
+        min-height: 44px;
+        padding: 0 8px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        text-align: left;
+        border-radius: 8px;
+      }
+      #ways .name {
+        font-weight: 500;
+      }
+      #ways .meta {
+        margin-left: auto;
+        text-align: right;
+        font-size: 13px;
+        color: var(--ink2);
+      }
+      #ways [aria-current="true"] {
+        background: #ebe8de;
+      }
+      footer {
+        font-size: 13px;
+        color: var(--ink2);
+      }
+      footer a {
+        color: inherit;
+      }
+      @media (min-width: 860px),
+        (orientation: landscape) and (max-height: 520px) {
+        main {
+          --side: clamp(345px, 32vw, 380px);
+        }
+        #stage {
+          inset: 0 var(--side) 0 0;
+        }
+        #panel,
+        #panel[data-open="true"] {
+          inset: 0 0 0 auto;
+          width: var(--side);
+          height: auto;
+          border-radius: 0;
+          padding-top: 14px;
+        }
+        .name-tag,
+        #grip {
+          display: none;
+        }
+        #panel[data-open="false"] #more {
+          visibility: visible;
+        }
+      }
+      @media (orientation: landscape) and (max-height: 520px) {
+        #r-el {
+          display: none;
+        }
+      }
+    </style>
+  </body>
 </html>

@@ -25,7 +25,7 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 		antialias: true,
 		powerPreference: "high-performance",
 	});
-	renderer.setPixelRatio(Math.min(small ? 2 : 2.5, window.devicePixelRatio || 1));
+	renderer.setPixelRatio(Math.min(3, window.devicePixelRatio || 1));
 	renderer.shadowMap.enabled = true;
 	renderer.shadowMap.autoUpdate = false;
 	stage.prepend(renderer.domElement);
@@ -44,30 +44,24 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 	const hemi = new THREE.HemisphereLight(0xffffff, 0x9a8f78, 1);
 	const sun = new THREE.DirectionalLight(0xffffff, 2);
 	sun.castShadow = true;
-	sun.shadow.mapSize.setScalar(small ? 1536 : 2048);
-	sun.shadow.radius = 3;
+	sun.shadow.mapSize.setScalar(small ? 2048 : 3072);
+	sun.shadow.radius = 1.6;
 	sun.shadow.bias = -0.0006;
 	sun.shadow.normalBias = 0.02;
 	Object.assign(sun.shadow.camera, { left: -8, right: 8, top: 8, bottom: -8, near: 1, far: 50 });
 	scene.add(hemi, sun);
 
-	// ---------------------------------------------------------------- printed layer: lakes and fine contours
+	// ---------------------------------------------------------------- printed layer: lakes
 	const print = document.createElement("canvas");
-	const px = small ? 1536 : 2048;
+	const px = 2048;
 	print.width = print.height = px;
 	const ink = print.getContext("2d");
 	if (ink) {
 		ink.scale(px / MAP, px / MAP);
-		ink.strokeStyle = "rgba(60,46,20,0.2)";
-		ink.lineWidth = 0.55;
-		ink.beginPath();
-		for (const l of terrain.minorLines)
-			l.forEach((p, i) => (i ? ink.lineTo(p[0], p[1]) : ink.moveTo(p[0], p[1])));
-		ink.stroke();
 		const lakes = new Path2D(terrain.lakes);
-		ink.fillStyle = "#79aed2";
+		ink.fillStyle = "#6fa9d1";
 		ink.fill(lakes);
-		ink.strokeStyle = "#4f87ad";
+		ink.strokeStyle = "#3f7aa3";
 		ink.lineWidth = 0.7;
 		ink.stroke(lakes);
 	}
@@ -180,13 +174,33 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 		return g;
 	}
 
+	/** Vector lines, so they stay sharp at any zoom, unlike a printed texture. */
+	function pen(lines: Pt[][], loop: boolean, color: number, opacity: number, y: number) {
+		const p: number[] = [];
+		for (const l of lines)
+			for (let i = loop ? 0 : 1; i < l.length; i++) {
+				const a = l[(i - 1 + l.length) % l.length]!;
+				const b = l[i]!;
+				p.push(X(a[0]), y, X(a[1]), X(b[0]), y, X(b[1]));
+			}
+		const g = new THREE.BufferGeometry();
+		g.setAttribute("position", new THREE.Float32BufferAttribute(p, 3));
+		return new THREE.LineSegments(
+			g,
+			new THREE.LineBasicMaterial({ color, transparent: true, opacity, depthWrite: false }),
+		);
+	}
+	const fine = (b: number) => pen(terrain.fineLines[b] ?? [], false, 0x4a3a18, 0.34, 0.006);
+
 	const square: Pt[] = [
 		[0, 0],
 		[MAP, 0],
 		[MAP, MAP],
 		[0, MAP],
 	];
-	scene.add(sheet([{ outer: square, holes: [] }], new THREE.Color(0xc9c79a)));
+	const base = sheet([{ outer: square, holes: [] }], new THREE.Color(0xc9c79a));
+	base.add(fine(0));
+	scene.add(base);
 	const board = new THREE.Mesh(
 		new THREE.BoxGeometry(SIZE + 0.5, 0.14, SIZE + 0.5),
 		new THREE.MeshLambertMaterial({ color: 0xf6f5f1 }),
@@ -203,9 +217,38 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 	scene.add(board, table);
 	const sheets = terrain.bands.map((b, i) => {
 		const g = sheet(b.shapes, rampAt(nb > 1 ? i / (nb - 1) : 0));
+		const rims = b.shapes.flatMap((s) => [s.outer, ...s.holes]);
+		g.add(fine(i + 1), pen(rims, true, 0x4a3512, 0.5, 0.004));
 		scene.add(g);
 		return g;
 	});
+	for (const m of terrain.heightMarks()) {
+		const c = document.createElement("canvas");
+		c.width = 256;
+		c.height = 96;
+		const t = c.getContext("2d");
+		if (!t) break;
+		t.font = "600 76px 'Be Vietnam Pro', system-ui, sans-serif";
+		t.textAlign = "center";
+		t.textBaseline = "middle";
+		t.fillStyle = "#43340f";
+		t.fillText(m.text, 128, 52);
+		const tex = new THREE.CanvasTexture(c);
+		tex.colorSpace = THREE.SRGBColorSpace;
+		tex.anisotropy = printTex.anisotropy;
+		const mark = new THREE.Mesh(
+			new THREE.PlaneGeometry(0.5, 0.1875),
+			new THREE.MeshBasicMaterial({
+				map: tex,
+				transparent: true,
+				opacity: 0.85,
+				depthWrite: false,
+			}),
+		);
+		mark.rotation.x = -Math.PI / 2;
+		mark.position.set(X(m.x), 0.012, X(m.y));
+		sheets[m.b - 1]?.add(mark);
+	}
 
 	// ---------------------------------------------------------------- route
 	const path: { x: number; y: number; b: number }[] = [];
@@ -282,6 +325,7 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 		hemi.intensity = mix(1.7, 2.05, lit);
 		hemi.color.set(0x9fb2e0).lerp(new THREE.Color(0xffffff), lit);
 		(scene.background as THREE.Color).copy(night).lerp(day, lit);
+		stage.dataset.night = String(lit < 0.5);
 		renderer.shadowMap.needsUpdate = true;
 		need();
 	}
@@ -293,12 +337,38 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 		stage.dataset.touched = "true";
 	});
 	controls.addEventListener("change", need);
+	/** Outline used to frame the map: its corners and the course, at their present heights. */
+	const frame = (): THREE.Vector3[] => [
+		...square.map((p) => place(p[0], p[1], terrain.bandAt(p[0], p[1]))),
+		...[-1, 1].flatMap((a) => [-1, 1].map((b) => new THREE.Vector3(a * 5.2, -thick, b * 5.2))),
+		...terrain.ways.map((w) => place(w.x, w.y, w.band)),
+	];
 	function aim() {
-		const h = topOf(nb);
+		const pts = frame();
+		const tall = THREE.MathUtils.clamp((1.35 - camera.aspect) / 0.7, 0, 1);
+		const dir = new THREE.Vector3(mix(-0.28, -0.1, tall), mix(0.98, 1.75, tall), 1).normalize();
+		const h = stage.clientHeight || 1;
+		const headroom = (2 * Math.min(92, h * 0.16)) / h;
+		const target = new THREE.Vector3(0, topOf(nb) * 0.3, 0);
 		const t = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-		const d = Math.max(6.7 / (t * camera.aspect), (4.9 + h * 0.45) / t) + 1.2;
-		controls.target.set(0, h * 0.36, 0.2);
-		camera.position.set(-0.28, 0.98, 1).normalize().multiplyScalar(d).add(controls.target);
+		let dist = 30;
+		for (let k = 0; k < 9; k++) {
+			camera.position.copy(dir).multiplyScalar(dist).add(target);
+			camera.lookAt(target);
+			camera.updateMatrixWorld();
+			const s = pts.map((p) => p.clone().project(camera));
+			const xs = s.map((p) => p.x);
+			const ys = s.map((p) => p.y);
+			const [x0, x1] = [Math.min(...xs), Math.max(...xs)];
+			const [y0, y1] = [Math.min(...ys), Math.max(...ys)];
+			const right = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0);
+			const up = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+			target.addScaledVector(right, ((x0 + x1) / 2) * t * camera.aspect * dist);
+			target.addScaledVector(up, ((y0 + y1) / 2 + headroom / 2) * t * dist);
+			dist *= Math.max((x1 - x0) / 1.95, (y1 - y0) / (1.92 - headroom));
+		}
+		camera.position.copy(dir).multiplyScalar(dist).add(target);
+		controls.target.copy(target);
 		controls.update();
 	}
 	function resize() {
@@ -313,12 +383,27 @@ export function createScene(stage: HTMLElement, terrain: Terrain, onFrame: () =>
 	}
 	new ResizeObserver(resize).observe(stage);
 
+	// a phone that cannot keep up at full sharpness steps down once or twice
+	let last = 0;
+	let slow = 0;
+	function pace(now: number) {
+		const ms = now - last;
+		last = now;
+		if (ms > 250) return;
+		slow = ms > 48 ? slow + 1 : Math.max(0, slow - 1);
+		if (slow > 24 && renderer.getPixelRatio() > 1.5) {
+			renderer.setPixelRatio(Math.max(1.5, renderer.getPixelRatio() - 0.75));
+			slow = 0;
+		}
+	}
+
 	let queued = false;
 	function need() {
 		if (queued) return;
 		queued = true;
-		requestAnimationFrame(() => {
+		requestAnimationFrame((now) => {
 			queued = false;
+			pace(now);
 			const t = controls.target;
 			t.set(
 				THREE.MathUtils.clamp(t.x, -5, 5),

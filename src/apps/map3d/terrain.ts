@@ -35,7 +35,7 @@ export interface MapData {
 
 /** Side of the map square in the units used by the route and the lakes. */
 export const MAP = 660;
-const MIN_ISLAND = 20;
+const MIN_ISLAND = 13;
 
 export interface Band {
 	level: number;
@@ -230,9 +230,56 @@ export function createTerrain(data: MapData) {
 		return 0;
 	};
 
-	const minorLines: Pt[][] = [];
-	for (let m = -4; m < data.bands * 5; m++)
-		if (m % 5) minorLines.push(...contour(data.base + (m * data.step) / 5, false));
+	/** Fine contours, every 20 to 25 m, grouped by the sheet they are printed on. */
+	const cuts = data.step >= 100 ? 5 : 2;
+	const fineLines = Array.from({ length: bands.length + 1 }, (_, b) => {
+		const lines: Pt[][] = [];
+		const last = b === bands.length ? 3 * cuts : cuts;
+		for (let m = 1; m < last; m++)
+			lines.push(...contour(data.base + (b - 1) * data.step + (m * data.step) / cuts, false));
+		return lines;
+	});
+
+	/** Roomy spots for the printed height of each sheet, away from the course and the place names. */
+	function heightMarks() {
+		const busy: Pt[] = [
+			...data.route.filter((_, i) => i % 6 === 0).map((r): Pt => [r[0], r[1]]),
+			...ways.map((w): Pt => [w.x, w.y]),
+		];
+		const marks: { x: number; y: number; b: number; text: string }[] = [];
+		const raw = (x: number, y: number) => Math.floor((elev(x, y) - data.base) / data.step) + 1;
+		bands.forEach((band, i) => {
+			const b = i + 1;
+			const spots: { x: number; y: number; s: number }[] = [];
+			for (let y = 16; y < MAP - 10; y += 7)
+				for (let x = 26; x < MAP - 26; x += 7) {
+					if (raw(x, y) !== b) continue;
+					let fits = true;
+					for (let u = -18; u <= 18 && fits; u += 6)
+						for (const w of [-6, 0, 6]) if (raw(x + u, y + w) !== b) fits = false;
+					if (!fits) continue;
+					let near = 60;
+					for (const q of busy) near = Math.min(near, Math.hypot(x - q[0], y - q[1]));
+					if (near > 24) spots.push({ x, y, s: near });
+				}
+			for (let k = 0; k < 3; k++) {
+				let best: (typeof spots)[number] | undefined;
+				let top = 0;
+				for (const p of spots) {
+					let d = 220;
+					for (const m of marks)
+						d = Math.min(d, Math.hypot(p.x - m.x, p.y - m.y) * (m.b === b ? 1 : 2.5));
+					if (d > 90 && p.s + d > top) {
+						top = p.s + d;
+						best = p;
+					}
+				}
+				if (!best) break;
+				marks.push({ x: best.x, y: best.y, b, text: String(band.level) });
+			}
+		});
+		return marks;
+	}
 
 	const route = data.route;
 	const total = route[route.length - 1]![2];
@@ -258,7 +305,7 @@ export function createTerrain(data: MapData) {
 		return { ...w, x, y, band: bandAt(x, y) };
 	});
 
-	return { bands, bandAt, minorLines, route, total, along, ways, lakes: data.lakes };
+	return { bands, bandAt, fineLines, heightMarks, route, total, along, ways, lakes: data.lakes };
 }
 
 export type Terrain = ReturnType<typeof createTerrain>;
