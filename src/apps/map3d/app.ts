@@ -139,15 +139,38 @@ async function start(info: MapInfo) {
 
 	const scene = createScene(stage, terrain, layout);
 
+	// Labels let touches through, so a drag may start on one; a tap is matched to a label here.
+	let down: { x: number; y: number; id: number } | undefined;
+	stage.addEventListener("pointerdown", (e) => {
+		down = e.isPrimary ? { x: e.clientX, y: e.clientY, id: e.pointerId } : undefined;
+	});
+	stage.addEventListener("pointerup", (e) => {
+		const d = down;
+		down = undefined;
+		if (!d || d.id !== e.pointerId || Math.hypot(e.clientX - d.x, e.clientY - d.y) > 8) return;
+		const hit = labels.find((l) => {
+			if (l.w.lake || l.el.classList.contains("off")) return false;
+			const b = l.el.getBoundingClientRect();
+			const pad = 6;
+			return (
+				e.clientX > b.left - pad &&
+				e.clientX < b.right + pad &&
+				e.clientY > b.top - pad &&
+				e.clientY < b.bottom + pad
+			);
+		});
+		if (hit) select(hit.w);
+	});
+
 	// ---------------------------------------------------------------- profile: drag to move the runner
 	const prof = $("#profile");
 	const svg = $<SVGSVGElement>("#profile svg");
 	const lo = Math.min(...route.map((r) => r[3]));
 	const hi = Math.max(...route.map((r) => r[3]));
-	const PH = 84;
+	const PH = 58;
 	let PW = 0;
 	const px = (d: number) => 10 + (d / total) * (PW - 20);
-	const py = (e: number) => PH - 6 - ((e - lo) / (hi - lo)) * (PH - 26);
+	const py = (e: number) => PH - 6 - ((e - lo) / (hi - lo)) * (PH - 18);
 	function drawProfile() {
 		PW = prof.clientWidth;
 		if (!PW) return;
@@ -194,6 +217,7 @@ async function start(info: MapInfo) {
 	}
 	function select(w: PlacedWay) {
 		stop();
+		open(false);
 		selected = w;
 		mark();
 		setKm(w.km);
@@ -238,7 +262,7 @@ async function start(info: MapInfo) {
 	function stop() {
 		cancelAnimationFrame(playing);
 		playing = 0;
-		play.textContent = "Chạy thử";
+		play.setAttribute("aria-label", "Chạy thử");
 		play.setAttribute("aria-pressed", "false");
 	}
 	play.addEventListener("click", () => {
@@ -249,7 +273,7 @@ async function start(info: MapInfo) {
 		if (km > total - 0.05) setKm(0);
 		selected = undefined;
 		mark();
-		play.textContent = "Dừng";
+		play.setAttribute("aria-label", "Dừng");
 		play.setAttribute("aria-pressed", "true");
 		let last = performance.now();
 		const tick = (now: number) => {
@@ -259,6 +283,32 @@ async function start(info: MapInfo) {
 			else playing = requestAnimationFrame(tick);
 		};
 		playing = requestAnimationFrame(tick);
+	});
+
+	// ---------------------------------------------------------------- the drawer with the details (phones)
+	const panel = $("#panel");
+	const grip = $<HTMLButtonElement>("#grip");
+	function open(on: boolean) {
+		panel.dataset.open = String(on);
+		grip.setAttribute("aria-expanded", String(on));
+		if (!on) $("#more").scrollTop = 0;
+	}
+	let from: number | undefined;
+	let swiped = false;
+	grip.addEventListener("pointerdown", (e) => {
+		from = e.clientY;
+		swiped = false;
+		grip.setPointerCapture(e.pointerId);
+	});
+	grip.addEventListener("pointermove", (e) => {
+		if (from === undefined || Math.abs(e.clientY - from) < 18) return;
+		open(e.clientY < from);
+		from = undefined;
+		swiped = true;
+	});
+	grip.addEventListener("click", () => {
+		if (!swiped) open(panel.dataset.open !== "true");
+		swiped = false;
 	});
 
 	// ---------------------------------------------------------------- pull the sheets apart
