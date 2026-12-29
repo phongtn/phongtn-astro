@@ -22,6 +22,12 @@
 			}
 		}
 	},
+	"overrides": [
+		{
+			"include": ["src/apps/map3d/**"],
+			"linter": { "rules": { "style": { "noNonNullAssertion": "off" } } }
+		}
+	],
 	"javascript": {
 		"formatter": {
 			"trailingCommas": "all",
