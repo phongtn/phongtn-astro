@@ -119,6 +119,40 @@ header,.play header{padding:12px}.tray{gap:8px}.round,.book,.hud{font-size:15px;
 .work .calc span{white-space:nowrap}
 @media(max-width:350px){.steps span{width:20px;height:20px}.steps{gap:2px}.ribbon h3{font-size:14px}}
 .diary{text-align:left;gap:13px}.diary h2{text-align:center}.diary .note{display:grid;gap:12px}.diary .line{display:flex;justify-content:space-between;border-bottom:1px dashed #acbead;padding:7px 0;gap:6px}.diary summary{cursor:pointer;padding:8px 0}.diary input[type=checkbox]{width:20px;height:20px;vertical-align:middle}.diary .pair form{margin:10px 0}.diary .entry input{font-size:16px}.diary .log{border:1px solid #b9d1c8;background:white;border-radius:15px;padding:6px 13px;overflow-wrap:anywhere}.diary .log p{margin:8px 0}.diary .log ol{padding-left:23px}.diary .pair summary{color:#0f6040;text-decoration:underline}.diary .note p{font-size:16px}
+.welcome{min-height:100svh;display:grid;place-items:center;padding:22px 0;background:#063d4933}
+.who{width:min(450px,92%);padding:26px;text-align:center;display:grid;gap:14px}
+.who h1{font-size:clamp(29px,7vw,41px);margin-bottom:10px}
+.who h2{font-size:25px}
+.who form{display:grid;text-align:left;gap:10px}
+.who #notice{color:#963712;font-size:16px}
+.who #notice:empty{display:none}
+.who .note{font-size:15px}
+.roster{display:flex;gap:9px;flex-wrap:wrap;justify-content:center}
+.roster .tool{margin:0;overflow-wrap:anywhere;max-width:100%}
+.userbar{display:flex;align-items:center;justify-content:center;gap:15px;position:absolute;top:31%;width:100%;z-index:2}
+.userbar button{font-size:18px;height:auto;min-height:46px;padding:9px 18px}
+.userbar .username{max-width:14ch;white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block}
+.userbar .primary{border-radius:30px}
+.drills .pick{display:flex;align-items:center;text-align:left;gap:16px;padding:12px;border-radius:18px;background:#f4efdb;border:2px solid #dfd6b5}
+.pick p{font-size:15px;margin-top:3px;color:#40615c}
+.recap .line{display:flex;text-align:left;justify-content:space-between;padding:9px 3px;gap:12px;border-bottom:1px solid #d8d4c1}
+.recap .line b{flex:none}
+.drills .pick b{font-size:19px}
+#app .drills{max-width:610px}
+.review-count{font-size:16px;white-space:nowrap}
+@media(max-width:760px),(max-aspect-ratio:1/1){
+ .userbar{position:relative;top:auto;margin:0 auto;gap:9px;padding:0 9px 10px;transform:translateY(-19px)}
+ .userbar button{font-size:16px;padding:7px 15px;min-height:42px}
+ .userbar .username{max-width:11ch}
+ .zones{margin-top:-10px;gap:12px}
+ .zone{min-height:78px;padding-block:10px}
+ .land{height:clamp(296px,44svh,560px)}
+ .brand{top:22%}
+ .drills .pick{padding:10px;gap:11px}
+ .review-count{font-size:14px}
+}
+@media(min-width:761px) and (min-aspect-ratio:1001/1000) and (max-width:980px){.userbar{top:36%}}
+@media(max-width:360px){.who{padding:20px 16px}.userbar button{font-size:15px}.review-count{font-size:12px}}
 </style>
 <!-- Copyright 2014 The Nunito Project Authors (https://github.com/googlefonts/nunito)
 
@@ -250,38 +284,83 @@ const data=[
 ['Chuyến xe lên núi','🚌','Xe khách đi @ đến chân núi. Trên bản đồ tỉ lệ #, quãng đường này dài bao nhiêu xăng-ti-mét?',80,'km',500000,65,115],
 ['Chặng đua xuyên Việt','🏁','Chặng đua xe đạp dài @. Sóc đánh dấu chặng đua trên bản đồ tỉ lệ #. Đoạn đánh dấu dài bao nhiêu xăng-ti-mét?',220,'km',2000000,150,270]
 ]
-let sound=true,ctx,st={round:0,done:[],help:[],clean:[]},persistent=true
-try{let prev=JSON.parse(localStorage.getItem('socNauTour3'));if(prev&&Array.isArray(prev.done))st=prev;sound=st.sound!==false}catch{persistent=false}
-function save(){try{st.sound=sound;localStorage.setItem('socNauTour3',JSON.stringify(st))}catch{persistent=false}}
-const recordKey='socNauDiary1', keyName='socNauWrite1'
+function practiceValue(n,k){
+ const base=[110,1100,410,1100,21000,360,6000,18000,150000,6000000,30,900,600,35000,100000]
+ const step=[15,125,65,150,3500,40,1000,6000,30000,1000000,5,150,150,5000,10000]
+ let raw=base[n]+step[n]*k
+ const x=raw/([100,1000,1,1,100000,1,1,1,1,1,1,1,1000,1000,1000][n])
+ const unit=[1,1,100,1000,1,20,500,60,30000,200,10,30,30,5000,20000][n]
+ return {x,expected:raw/unit}
+}
 const onlineGame=['https://www.phongtn.com','https://phongtn.com'].includes(window.location?.origin)
 const newId=()=>Array.from(crypto.getRandomValues(new Uint8Array(16)),v=>v.toString(16).padStart(2,'0')).join('')
-let records=[],legacy=null,token='',busy=false,problem='',session,order,kind,limit=20
-try{
- const old=JSON.parse(localStorage.getItem(recordKey))
- if(old){records=old.records;legacy=old.legacy}
- else if(st.done.length||st.help.length){legacy={done:st.done.length,clean:st.clean.length,round:st.round+1};commitDiary()}
- if(onlineGame)token=localStorage.getItem(keyName)||''
-}catch{persistent=false}
-function commitDiary(){
- try{localStorage.setItem(recordKey,JSON.stringify({records,legacy}))}
- catch{persistent=false}
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}}
+function write(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{persistent=false}}
+let sound=true,ctx,persistent=true,st,records=[],legacy,token='',busy=false,problem='',session,order,kind,limit=20
+let roster=read('snPeople2',[]),student,recordKey,progressKey,drill=[],outcomes=[]
+let familyKey=''
+try{familyKey=localStorage.getItem('socNauWrite1')||''}catch{persistent=false}
+const safeName=n=>typeof n==='string'&&/^[\p{L}\p{M}0-9 ._-]{1,30}$/u.test(n)&&/\p{L}/u.test(n)
+roster=roster.filter(p=>safeName(p.name)&&/^[a-f0-9]{32}$/.test(p.id))
+function loadStudent(p){
+ student=p;write('snActive2',p.id)
+ recordKey=p.original?'socNauDiary1':'snDiary_'+p.id
+ progressKey=p.original?'socNauTour3':'snStars_'+p.id
+ st=read(progressKey,{round:0,done:[],help:[],clean:[]})
+ sound=st.sound!==false;limit=20
+ const old=read(recordKey,null)
+ records=old?.records||[];legacy=old?.legacy||null
+ if(!old&&(st.done.length||st.help.length)){legacy={done:st.done.length,clean:st.clean.length,round:st.round+1};commitDiary()}
+ token=onlineGame?(p.family?familyKey:p.id):''
+ problem='';review=false
+ camp();sync()
+}
+function save(){st.sound=sound;write(progressKey,st)}
+function commitDiary(){write(recordKey,{records,legacy})}
+function nameScreen(){
+ const keep=!roster.length&&(familyKey||read('socNauDiary1',null)||read('socNauTour3',null))
+ show(`<div class="welcome"><section class="sheet who">
+ <h1>Sóc Nâu <span>phiêu lưu</span></h1>
+ <h2>${roster.length?'Ai đang chơi?':'Sóc gọi bạn là gì?'}</h2>
+ ${roster.length?'<div class="roster">'+roster.map((p,i)=>'<button class="tool" onclick="chooseStudent('+i+')">'+p.name+(p.family?' ★':'')+'</button>').join('')+'</div>':''}
+ <form onsubmit="enrol(event);return false">
+ <label for="nick">${roster.length?'Thêm học sinh':'Tên học sinh hoặc biệt danh'}</label>
+ <div class="entry"><input id="nick" autocomplete="off" placeholder="Ví dụ: Mít" maxlength="30" required></div>
+ <p id="notice" role="status"></p>
+ ${keep?'<div class="note">Tên đầu tiên sẽ giữ lại sao và lịch sử trên máy này.'+(familyKey?' Đây là hồ sơ dùng cho báo cáo gia đình.':'')+'</div>':''}
+ <p class="muted">Dùng biệt danh ngắn, không ghi họ tên đầy đủ. ${onlineGame?'Biệt danh và bài làm sẽ được lưu trên máy và gửi cho chủ trò chơi.':'Lịch sử được lưu trên máy này.'} Người dùng chung trình duyệt có thể xem hồ sơ.</p>
+ <button class="primary">Vào chơi</button></form>
+ ${student?'<button class="minor" onclick="camp()">Quay lại</button>':''}
+ </section></div>`)
+}
+function chooseStudent(i){
+ if(busy){$('#notice').textContent='Đang lưu bài, đợi một chút nhé!';return}
+ loadStudent(roster[i])
+}
+function enrol(e){
+ e.preventDefault()
+ const name=$('#nick').value.normalize('NFC').trim().replace(/\s+/g,' ')
+ if(!safeName(name)){$('#notice').textContent='Nhập biệt danh có chữ cái, tối đa 30 ký tự nhé.';return}
+ if(busy){$('#notice').textContent='Đang lưu bài, đợi một chút nhé!';return}
+ let p=roster.find(p=>p.name.toLocaleLowerCase('vi')===name.toLocaleLowerCase('vi'))
+ if(!p){p={name,id:newId(),original:!roster.length,family:!roster.length&&!!familyKey};roster.push(p);write('snPeople2',roster)}
+ loadStudent(p)
 }
 function record(action,v=null){
- records.push({id:newId(),session,t:Date.now(),round:st.round,n:q.id,seq:++order,mode:kind,kind:action,v,state:token?'pending':'local'})
+ records.push({id:newId(),session,variant:q.variant,t:Date.now(),round:st.round,n:q.id,seq:++order,mode:kind,kind:action,v,state:token?'pending':'local'})
  commitDiary();sync()
 }
 function statusText(){
  const count=records.filter(x=>x.state==='pending').length
  const local=persistent?'':'Không lưu được trên máy. Hãy tải lịch sử trước khi đóng trang. '
- if(!token)return local+(onlineGame?'Chưa ghép thiết bị. Kết quả mới chỉ lưu trên máy này.':'Bản ngoại tuyến chỉ lưu trên máy này.')
- return local+(busy?'Đang đồng bộ…':problem||(count?'Còn '+count+' lượt chờ gửi.':'Đã kết nối báo cáo tuần. Không còn lượt chờ gửi.'))
+ if(!token)return local+(onlineGame?'Chỉ lưu trên máy này.':'Bản ngoại tuyến chỉ lưu trên máy này.')
+ return local+(busy?'Đang đồng bộ…':problem||(count?'Còn '+count+' lượt chờ gửi.':student.family?'Đã kết nối báo cáo gia đình. Không còn lượt chờ gửi.':'Hồ sơ riêng trên trình duyệt này. Không còn lượt chờ gửi.'))
 }
 function refresh(){document.querySelectorAll('[data-sync]').forEach(x=>x.textContent=statusText())}
 async function post(key,batch){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
  try{
-  const res=await fetch('https://soc-nau-math-sync.freeasbird.workers.dev/events',{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify(batch),signal:ctrl.signal,keepalive:true,referrerPolicy:'no-referrer',credentials:'omit'})
+  const res=await fetch('https://soc-nau-math-sync.freeasbird.workers.dev/'+(student.family?'events':'student'),{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({nickname:student.name,events:batch}),signal:ctrl.signal,keepalive:true,referrerPolicy:'no-referrer',credentials:'omit'})
   if(res.status!==204)throw new Error(res.status===401?'auth':'sync')
  }finally{clearTimeout(timer)}
 }
@@ -293,65 +372,45 @@ async function sync(){
  try{
   await post(token,batch)
   batch.forEach(e=>e.state='sent');commitDiary()
- }catch(e){problem=e.message==='auth'?'Mã không hợp lệ. Hãy ghép lại thiết bị.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
+ }catch(e){problem=e.message==='auth'?'Chưa xác nhận được hồ sơ. Bài vẫn lưu trên máy.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
  finally{busy=false;refresh()}
  if(!problem&&records.some(e=>e.state==='pending'))sync()
 }
-async function pair(e){
- e.preventDefault()
- if(busy)return
- const msg=$('#notice'),key=$('#pairCode').value.trim().toLowerCase()
- if(!/^[0-9a-f]{32}$/.test(key)){msg.textContent='Hãy dán đủ 32 ký tự trong tệp mã ghép.';return}
- let include=$('#include')?.checked
- busy=true;msg.textContent='Đang kiểm tra kết nối…'
- try{
-  await post(key,[])
-  localStorage.setItem(keyName,key);token=key;problem=''
-  if(include)records.filter(x=>x.state==='local').forEach(x=>x.state='pending')
-  commitDiary();if($('#notice'))diary()
- }catch(err){msg.textContent=err.message==='auth'?'Mã chưa đúng. Bạn kiểm tra lại tệp mã nhé.':'Không ghép được. Hãy kiểm tra mạng và quyền lưu dữ liệu của trình duyệt.'}
- finally{busy=false;refresh();sync()}
-}
-function unpair(){
- if(busy||!confirm('Dừng gửi kết quả mới từ máy này? Lịch sử đã lưu vẫn được giữ lại.'))return
- localStorage.removeItem(keyName);token='';records.filter(x=>x.state==='pending').forEach(x=>x.state='local');commitDiary();diary()
-}
 function sendOlder(){
- if(!token||busy||!confirm('Gửi tất cả lượt chưa đồng bộ trên máy này vào báo cáo của con? Chỉ tiếp tục nếu đây đều là bài con làm.'))return
+ if(!token||busy||!confirm('Gửi tất cả lượt chưa đồng bộ trên máy này vào hồ sơ này? Chỉ tiếp tục nếu đây đều là bài con làm.'))return
  records.filter(x=>x.state==='local').forEach(x=>x.state='pending');commitDiary();sync();diary()
 }
 function downloadLog(){
- const rows=records.map(e=>{let a=task(e.n,e.round);return {id:e.id,phien:e.session,thoigian:new Date(e.t).toISOString(),vong:e.round+1,cau:e.n+1,kyNang:zones[a.z],de:a.story.replace(/<[^>]+>/g,''),loai:e.mode,thaoTac:e.kind,traLoi:e.v,dapAn:a.ans,donVi:a.unit,dung:e.kind==='answer'?e.v===a.ans:null,dongBo:e.state}})
+ const rows=records.map(e=>{let a=task(e.n,e.round,e.variant);return {id:e.id,phien:e.session,thoigian:new Date(e.t).toISOString(),vong:e.round+1,cau:e.n+1,kyNang:zones[a.z],de:a.story.replace(/<[^>]+>/g,''),loai:e.mode,thaoTac:e.kind,traLoi:e.v,dapAn:a.ans,donVi:a.unit,dung:e.kind==='answer'?e.v===a.ans:null,dongBo:e.state}})
  const l=document.createElement('a')
  l.download='Soc-Nau-ket-qua-'+new Date().toISOString().slice(0,10)+'.json'
- l.href=URL.createObjectURL(new Blob([JSON.stringify({tienDoCu:legacy,luotLam:rows},null,2)],{type:'application/json'}));l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)
+ l.href=URL.createObjectURL(new Blob([JSON.stringify({hocSinh:student.name,tienDoCu:legacy,luotLam:rows},null,2)],{type:'application/json'}));l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)
 }
 function diary(){
  let local=records.filter(e=>e.state==='local').length
- let setup=onlineGame?(token?'<div class="row"><button class="tool" onclick="sync()">Gửi lại lượt chờ</button><button class="minor" onclick="unpair()">Ngắt kết nối</button></div>'+(local?'<button class="minor" onclick="sendOlder()">Gửi thêm '+local+' lượt chỉ có trên máy</button>':''):'<details class="pair"><summary>Ghép thiết bị</summary><p>Chỉ ghép trên máy con dùng riêng. Kết quả làm bài, thời gian và gợi ý sẽ được gửi đến sổ học tập gia đình để tổng hợp hằng tuần. Không cần nhập tên.</p><form onsubmit="pair(event);return false"><label class="entry"><input id="pairCode" aria-label="Mã ghép thiết bị" autocomplete="off" autocapitalize="none" spellcheck="false" type="password" placeholder="Dán mã ghép"></label><button class="primary">Kết nối</button></form>'+(local?'<label><input type="checkbox" id="include" form="noop"> Gửi cả '+local+' lượt đã lưu trên máy này của con</label>':'')+'<p id="notice" role="status"></p></details>'):''
+ let setup=token?'<div class="row"><button class="tool" onclick="sync()">Gửi lại lượt chờ</button></div>'+(local?'<button class="minor" onclick="sendOlder()">Gửi thêm '+local+' lượt chỉ có trên máy</button>':''):''
  let groups=new Map()
  for(let e of records){if(!groups.has(e.session))groups.set(e.session,[]);groups.get(e.session).push(e)}
  let all=Array.from(groups.values()).reverse()
  let stats=zones.map((name,z)=>{
   let played=all.filter(a=>a[0].mode==='first'&&Math.floor(a[0].n/5)===z&&a.some(e=>e.kind==='answer'))
   const unique=Array.from(new Map(played.map(a=>[a[0].round+'-'+a[0].n,a])).values())
-  let good=unique.filter(a=>a[0].kind==='answer'&&a[0].seq===1&&a[0].v===task(a[0].n,a[0].round).ans)
+  let good=unique.filter(a=>a[0].kind==='answer'&&a[0].seq===1&&a[0].v===task(a[0].n,a[0].round,a[0].variant).ans)
   return '<div class="line"><span>'+name+'</span><b>'+(unique.length?good.length+' / '+unique.length:'Chưa làm')+'</b></div>'
  }).join('')
  let entries=all.slice(0,limit).map(a=>{
-  const e=a[0],t=task(e.n,e.round),last=a[a.length-1]
+  const e=a[0],t=task(e.n,e.round,e.variant),last=a[a.length-1]
   let date=new Date(last.t).toLocaleString('vi-VN',{timeZone:'Asia/Ho_Chi_Minh',hour:'2-digit',minute:'2-digit',day:'2-digit',month:'2-digit',year:'numeric'})
   const label=e.mode==='review'?'Ôn lại':e.mode==='repeat'?'Chơi lại':'Lần đầu'
   const success=last.kind==='answer'&&last.v===t.ans
   return '<details class="log"><summary><b>'+t.title+'</b> · '+(success?(a.length===1?'Tự giải đúng':'Đã sửa đúng / có hỗ trợ'):'Đang luyện')+'<div class="muted">'+date+' · Vòng '+(e.round+1)+' · '+label+'</div></summary><p>'+t.story+'</p><ol>'+a.map(x=>'<li>'+(x.kind==='answer'?nums(x.v,t.unit)+(x.v===t.ans?' ✓ Đúng':' × Sai'):x.kind==='hint'?'Xem gợi ý':'Dùng công cụ')+'</li>').join('')+'</ol>'+(success?'<p>'+t.solution+'</p>':'')+'</details>'
  }).join('')
- show('<div class="play">'+head()+'<section class="sheet report diary"><h2>Lịch sử học tập</h2><div class="note"><p data-sync role="status"></p>'+setup+'</div><h3>Tự giải đúng ngay lần đầu</h3><p class="muted">Tính theo câu đã trả lời trên máy này, mỗi vòng tính một lần. Không tính lượt chơi lại hay ôn tập.</p><div>'+stats+'</div>'+(legacy?'<p class="muted">Trước khi bật lịch sử, vòng '+legacy.round+' có '+legacy.done+' sao, '+legacy.clean+' câu tự giải. Chưa có chi tiết từng lượt cũ.</p>':'')+(all.length||legacy?'<button class="tool" onclick="downloadLog()">Tải lịch sử (.json)</button>':'')+(entries||'<p>Lượt trả lời và gợi ý sẽ hiện ở đây.</p>')+(all.length>limit?'<button class="minor" onclick="limit+=20;diary()">Xem thêm</button>':'')+'<button class="primary" onclick="journal()">Về sổ tay</button></section></div>')
+ show('<div class="play">'+head()+'<section class="sheet report diary"><h2>Lịch sử của '+student.name+'</h2><div class="note"><p data-sync role="status"></p>'+setup+'</div><h3>Tự giải đúng ngay lần đầu</h3><p class="muted">Tính theo câu đã trả lời trên máy này, mỗi vòng tính một lần. Không tính lượt chơi lại hay ôn tập.</p><div>'+stats+'</div>'+(legacy?'<p class="muted">Trước khi bật lịch sử, vòng '+legacy.round+' có '+legacy.done+' sao, '+legacy.clean+' câu tự giải. Chưa có chi tiết từng lượt cũ.</p>':'')+(all.length||legacy?'<button class="tool" onclick="downloadLog()">Tải lịch sử (.json)</button>':'')+(entries||'<p>Lượt trả lời và gợi ý sẽ hiện ở đây.</p>')+(all.length>limit?'<button class="minor" onclick="limit+=20;diary()">Xem thêm</button>':'')+'<button class="primary" onclick="journal()">Về sổ tay</button></section></div>')
  refresh()
 }
 window.addEventListener('online',sync)
 window.addEventListener('pageshow',sync)
 setInterval(()=>{if(token&&records.some(x=>x.state==='pending'))sync()},45000)
-sync()
 
 function beep(ok=true){
  if(!sound)return
@@ -364,15 +423,16 @@ const list=z=>Array.from({length:5},(_,i)=>5*z+i), stars=z=>'<div class="stars" 
 const badge=z=>'<div class="badge" style="--c:'+colors[z]+'">'+icon(types[z])+'<small>'+(z+1)+'</small></div>'
 function show(html){root.innerHTML=html;window.scrollTo(0,0)}
 function camp(){
+ if(!student)return nameScreen()
  let first=[0,1,2].find(z=>list(z).some(i=>!st.done.includes(i)))
- show('<div id="camp">'+head(true)+'<div class="land">'+Array.from({length:18},(_,i)=>'<i class="firefly" style="left:'+(5+i*17%90)+'%;top:'+(55+i*23%40)+'%;animation-delay:-'+i*.31+'s"></i>').join('')+'<div class="brand"><h1><i>✦</i>Sóc Nâu <span>phiêu lưu</span><i>✦</i></h1><div class="sub">'+(first===undefined?'Đủ 15 sao! Mở Sổ tay nhé!':'Chọn một chặng và thu thập 15 sao!')+'</div></div></div><div class="zones">'+zones.map((n,z)=>'<button class="zone z'+z+(first===z?' next':'')+'" onclick="go('+z+')">'+badge(z)+'<div><span class="name">'+n+'</span>'+stars(z)+'</div></button>').join('')+'</div></div>')
+ show('<div id="camp">'+head(true)+'<div class="land">'+Array.from({length:18},(_,i)=>'<i class="firefly" style="left:'+(5+i*17%90)+'%;top:'+(55+i*23%40)+'%;animation-delay:-'+i*.31+'s"></i>').join('')+'<div class="brand"><h1><i>✦</i>Sóc Nâu <span>phiêu lưu</span><i>✦</i></h1><div class="sub">'+(first===undefined?'Đủ 15 sao! Mở Sổ tay nhé!':'Chọn một chặng và thu thập 15 sao!')+'</div></div></div><div class="userbar"><button class="book" onclick="nameScreen()" aria-label="Đổi học sinh"><span class="username">'+student.name+'</span><span aria-hidden="true"> ⇄</span></button><button class="primary" onclick="reviewMenu()">Ôn tập'+(buckets()[0].length?' · '+buckets()[0].length+' câu sai':'')+'</button></div><div class="zones">'+zones.map((n,z)=>'<button class="zone z'+z+(first===z?' next':'')+'" onclick="go('+z+')">'+badge(z)+'<div><span class="name">'+n+'</span>'+stars(z)+'</div></button>').join('')+'</div></div>')
 }
 let assisted=false;let queue=[],index=0,q,cut=0,attempts=0,tip=0,won=false,review=false,toolstep=0
 function go(z){let a=list(z).filter(i=>!st.done.includes(i));start(a.length?a:list(z))}
-function start(a,rev=false){queue=a;review=rev;index=0;beep();play()}
+function start(a,rev=false){queue=a;review=rev;index=0;outcomes=[];drill=rev?a.map(freshVariant):[];beep();play()}
 const zeros=n=>String(n).match(/0*$/)[0].length
-function task(id,r=st.round){
- const [title,pic,story,v,a,b,v2,v3]=data[id],z=Math.floor(id/5),x=[v,v2,v3][r%3],unit=z===0?b:z===1?b:'cm'
+function task(id,r=st.round,variant=0){
+ const [title,pic,story,v,a,b,v2,v3]=data[id],z=Math.floor(id/5),x=variant?practiceValue(id,variant).x:[v,v2,v3][r%3],unit=z===0?b:z===1?b:'cm'
  let ans,hints,solution,ex,quantity,other,scale,info
  if(z===0){
   const ratio=m[a]/m[b],times=ratio>1,fac=times?ratio:1/ratio
@@ -396,7 +456,7 @@ function task(id,r=st.round){
  ans=+ans.toFixed(7)
  let options=[ans,ans*10,ans/10,z===2?ans/100:ans*100].map(n=>+n.toFixed(7))
  if(z===1)options=[ans,ans*10,ans/10,x/(a/10**zeros(a))===ans*10?ans+2:x/(a/10**zeros(a))]
- return {id,z,title,pic,x,a,b,unit,ans,hints,solution,info,scale,quantity,options,story:story.replace('@','<b>'+quantity+'</b>').replace('#','<b>'+other+'</b>')}
+ return {id,variant,z,title,pic,x,a,b,unit,ans,hints,solution,info,scale,quantity,options,story:story.replace('@','<b>'+quantity+'</b>').replace('#','<b>'+other+'</b>')}
 }
 function diagram(){
  let z=q.z,pic=q.pic
@@ -416,15 +476,15 @@ function renderTool(){
   box.innerHTML=(q.z===0?'<div class="calc heavy">km <span style="color:#087052">⇄</span> m <span style="color:#087052">⇄</span> cm</div>':'')+(won?'<div class="heavy calc">'+q.quantity+' '+(q.z===2?'trên thực tế':'= '+nums(q.ans,q.unit))+'</div>':(toolstep?'<p>'+q.info[toolstep-1]+'</p>':'')+'<button class="tool" onclick="useTool()">'+icon(types[q.z])+(toolstep===2?'Thu gọn':toolstep===1?'Xem bước tính':q.z===0?'Xem cách đổi':'Đọc tỉ lệ')+'</button>')
  }
 }
-function helped(){assisted=true;if(!st.help.includes(q.id)&&!st.done.includes(q.id)){st.help.push(q.id);save()}}
+function helped(){assisted=true;if(review)return;if(!st.help.includes(q.id)&&!st.done.includes(q.id)){st.help.push(q.id);save()}}
 function useTool(){if(won)return;record("tool");helped();beep();if(q.z===1)cut=(cut+1)%(1+Math.min(zeros(q.x),zeros(q.a)));else toolstep=(toolstep+1)%3;renderTool()}
 function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function play(){
- assisted=false;q=task(queue[index]);cut=attempts=tip=toolstep=0;won=false
+ assisted=false;q=task(queue[index],st.round,review?drill[index]:0);cut=attempts=tip=toolstep=0;won=false
  session=newId();order=0;kind=review?'review':st.done.includes(q.id)?'repeat':'first'
  let z=q.z,manual=q.id%5>=3||review
  let opts=manual?'<form onsubmit="answer(event);return false"><label class="entry"><input type="text" inputmode="decimal" autocomplete="off" placeholder="Điền số" maxlength="18" aria-label="Nhập kết quả bằng số"><span>'+q.unit+'</span></label><button class="primary">Kiểm tra</button></form>':'<div class="options">'+shuffle(q.options).map(n=>'<button class="option" onclick="check('+n+',this)">'+nums(n,q.unit)+'</button>').join('')+'</div>'
- show('<div class="play">'+head()+'<main class="sheet" style="--c:'+colors[z]+'"><div class="ribbon"><h3>'+icon(types[z])+zones[z]+'</h3><div class="steps">'+list(z).map(i=>'<span class="'+(q.id===i?'on':st.done.includes(i)?'won':'')+'">'+(st.done.includes(i)&&q.id!==i?icon('star'):i%5+1)+'</span>').join('')+'</div></div><div class="cols"><div class="left">'+diagram()+'<div class="work"></div></div><div class="right"><h2>'+q.title+'</h2><p class="ask">'+q.story+'</p><div id="choose">'+opts+'</div><div class="note" role="status" aria-live="polite"></div><button class="hint" onclick="hint()">'+icon('hint')+'Gợi ý của Sóc</button></div></div></main></div>')
+ show('<div class="play">'+head()+'<main class="sheet" style="--c:'+colors[z]+'"><div class="ribbon"><h3>'+icon(types[z])+zones[z]+'</h3>'+(review?'<b class="review-count">Ôn tập · '+(index+1)+'/'+queue.length+'</b>':'<div class="steps">'+list(z).map(i=>'<span class="'+(q.id===i?'on':st.done.includes(i)?'won':'')+'">'+(st.done.includes(i)&&q.id!==i?icon('star'):i%5+1)+'</span>').join('')+'</div>')+'</div><div class="cols"><div class="left">'+diagram()+'<div class="work"></div></div><div class="right"><h2>'+q.title+'</h2><p class="ask">'+q.story+'</p><div id="choose">'+opts+'</div><div class="note" role="status" aria-live="polite"></div><button class="hint" onclick="hint()">'+icon('hint')+'Gợi ý của Sóc</button></div></div></main></div>')
  renderTool()
 }
 function feedback(title,msg,ok=false){
@@ -452,9 +512,10 @@ function check(val,btn){
   feedback(attempts>=3?'Cùng Sóc xem lời giải':'Thử lại một chút nhé!',msg);return
  }
  won=true;beep()
- let fresh=!st.done.includes(q.id)
+ let fresh=!review&&!st.done.includes(q.id)
  if(fresh){st.done.push(q.id);if(!st.help.includes(q.id))st.clean.push(q.id)}
- if(review&&!attempts&&!tip&&!cut&&!toolstep&&!assisted)st.help=st.help.filter(i=>i!==q.id)
+ if(review)outcomes.push({id:q.id,clean:!assisted&&!attempts,misses:attempts})
+ if(review&&!attempts&&!assisted)st.help=st.help.filter(i=>i!==q.id)
  save()
  if(q.z===1)cut=Math.min(zeros(q.x),zeros(q.a))
  $('.left').innerHTML=diagram()+'<div class="work"></div>';renderTool()
@@ -465,15 +526,62 @@ function check(val,btn){
  confetti(18)
 }
 function confetti(n){for(let i=0;i<n;i++){let x=document.createElement('i');x.className='flake';x.style.cssText='left:'+Math.random()*100+'%;--dx:'+(Math.random()*130-65)+'px;background:'+['#ffda35','#ff7974','#2cda95','#4dbafa','#d080fd'][i%5]+';animation-delay:'+Math.random()*.45+'s';document.body.append(x);setTimeout(()=>x.remove(),2500)}}
-function next(){if(++index<queue.length)play();else journal(true)}
+function next(){if(++index<queue.length)play();else if(review)recap();else journal(true)}
 function journal(end=false){
  let full=st.done.length===15,weak=st.help.filter(i=>st.done.includes(i))
  let remaining=[0,1,2].find(z=>list(z).some(i=>!st.done.includes(i)))
- show('<div class="play">'+head()+'<section class="sheet report"><div class="big">'+icon(full?'star':'book')+'</div><h2>'+(end?(full?'Chinh phục đủ 15 sao!':review?'Đã ôn xong!':'Hoàn thành chặng '+(q.z+1)+'!'):'Sổ tay của Sóc')+'</h2><p>Đã thu thập <b>'+st.done.length+'/15 sao</b> · Tự giải ngay lần đầu <b>'+st.clean.length+'/15</b></p>'+zones.map((n,z)=>'<div class="stat">'+badge(z)+'<div><b>'+n+'</b>'+stars(z)+'<p>Tự giải lần đầu '+list(z).filter(i=>st.clean.includes(i)).length+'/5</p></div><button class="tool" onclick="go('+z+')">'+(list(z).every(i=>st.done.includes(i))?'Chơi lại':'Vào chơi')+'</button></div>').join('')+'<div class="row">'+(weak.length?'<button class="primary" onclick="revise()">Ôn '+weak.length+' câu cần luyện</button>':'')+(full?'<button class="primary" onclick="newRound()">Vòng mới, số mới</button>':end?'<button class="primary" onclick="go('+remaining+')">Vào chặng '+(remaining+1)+'</button>':'')+'</div><p class="muted">'+(weak.length?'Trong lượt ôn, tự nhập đúng ngay lần đầu mà không dùng gợi ý hay công cụ để đưa câu ra khỏi danh sách. ':'')+'</p><button class="tool" onclick="diary()">Lịch sử học tập</button><p class="muted" data-sync>'+statusText()+'</p><button class="minor" onclick="camp()">Về bản đồ</button></section></div>')
+ show('<div class="play">'+head()+'<section class="sheet report"><div class="big">'+icon(full?'star':'book')+'</div><h2>'+(end?(full?'Chinh phục đủ 15 sao!':review?'Đã ôn xong!':'Hoàn thành chặng '+(q.z+1)+'!'):'Sổ tay của Sóc')+'</h2><p>Đã thu thập <b>'+st.done.length+'/15 sao</b> · Tự giải ngay lần đầu <b>'+st.clean.length+'/15</b></p>'+zones.map((n,z)=>'<div class="stat">'+badge(z)+'<div><b>'+n+'</b>'+stars(z)+'<p>Tự giải lần đầu '+list(z).filter(i=>st.clean.includes(i)).length+'/5</p></div><button class="tool" onclick="go('+z+')">'+(list(z).every(i=>st.done.includes(i))?'Chơi lại':'Vào chơi')+'</button></div>').join('')+'<div class="row">'+'<button class="primary" onclick="reviewMenu()">Ôn tập với số mới</button>'+(full?'<button class="primary" onclick="newRound()">Vòng mới, số mới</button>':end?'<button class="primary" onclick="go('+remaining+')">Vào chặng '+(remaining+1)+'</button>':'')+'</div><p class="muted">'+(weak.length?'Trong lượt ôn, tự nhập đúng ngay lần đầu mà không dùng gợi ý hay công cụ để đưa câu ra khỏi danh sách. ':'')+'</p><button class="tool" onclick="diary()">Lịch sử học tập</button><p class="muted" data-sync>'+statusText()+'</p><button class="minor" onclick="camp()">Về bản đồ</button></section></div>')
  if(end)confetti(full?60:26)
 }
-function revise(){start(st.help.filter(i=>st.done.includes(i)),true)}
+function buckets(){
+ const states=new Map(),seen=new Set()
+ for(let e of records){
+  const first=!seen.has(e.session);seen.add(e.session)
+  if(e.kind!=='answer'){if(states.get(e.n)!=='wrong')states.set(e.n,'help');continue}
+  if(e.v!==task(e.n,e.round,e.variant).ans)states.set(e.n,'wrong')
+  else if(first&&e.mode==='review')states.delete(e.n)
+ }
+ return ['wrong','help'].map(type=>Array.from(states.keys()).filter(n=>states.get(n)===type).sort((a,b)=>a-b))
+}
+function reviewMenu(){
+ let [wrong,help]=buckets()
+ const choice=(l,label,txt,t)=>l.length?'<button class="pick" onclick="beginReview('+t+')"><span class="badge" style="--c:'+colors[t+1]+'">'+l.length+'</span><div><b>'+label+'</b><p>'+txt+'</p></div></button>':''
+ show(`<div class="play">${head()}<main class="sheet report drills">
+ <h2>Ôn tập cùng Sóc</h2>
+ <p>Nhập đáp án cho bài có số liệu mới. Tự giải đúng ngay lần đầu để đưa câu ra khỏi danh sách cần ôn.</p>
+ ${choice(wrong,'Câu từng làm sai',wrong.map(i=>data[i][0]).join(' · '),0)}
+ ${choice(help,'Câu đã dùng trợ giúp','Thử lại trước khi xem gợi ý nhé!',1)}
+ ${!wrong.length&&!help.length?'<div class="note ok">Không có câu nào cần sửa. Chọn một kỹ năng để luyện thêm nhé!</div>':''}
+ <h3>Luyện theo kỹ năng</h3>
+ ${zones.map((z,i)=>'<button class="pick" onclick="beginReview('+(i+2)+')">'+badge(i)+'<div><b>'+z+'</b><p>5 câu mới</p></div></button>').join('')}
+ <button class="minor" onclick="camp()">Về bản đồ</button></main></div>`)
+}
+function beginReview(which){
+ const ids=which<2?buckets()[which]:list(which-2)
+ if(ids.length)start(ids,true)
+ else reviewMenu()
+}
+function freshVariant(id){
+ const used=records.filter(e=>e.n===id&&e.variant).map(e=>e.variant)
+ const avoid=new Set([0,1,2].map(i=>task(id,i).x))
+ let choices=Array.from({length:24},(_,i)=>i+1).filter(k=>!avoid.has(practiceValue(id,k).x))
+ let pool=choices.filter(k=>!used.includes(k))
+ if(!pool.length)pool=choices.filter(k=>k!==used.at(-1))
+ return shuffle(pool)[0]
+}
+function recap(){
+ const weak=outcomes.filter(o=>!o.clean)
+ show(`<div class="play">${head()}<section class="sheet report drills"><h2>Hoàn thành lượt ôn!</h2>
+ <p>Tự giải đúng ngay lần đầu <b>${outcomes.length-weak.length}/${outcomes.length}</b> câu</p>
+ <div class="recap">${outcomes.map(o=>'<div class="line"><span>'+data[o.id][0]+'</span><b style="color:'+(o.clean?'#12724d':'#995017')+'">'+(o.clean?'Tự giải đúng':o.misses?'Đã sửa đúng':'Có trợ giúp')+'</b></div>').join('')}</div>
+ ${weak.length?'<button class="primary" onclick="start(outcomes.filter(o=>!o.clean).map(o=>o.id),true)">Luyện lại '+weak.length+' câu với số mới</button>':'<p class="note ok">Bạn tự giải đúng tất cả các câu trong lượt này!</p>'}
+ <button class="tool" onclick="reviewMenu()">Chọn bài ôn khác</button><button class="minor" onclick="camp()">Về bản đồ</button></section></div>`)
+ confetti(30)
+}
+
 function newRound(){show('<div class="play">'+head()+'<section class="sheet report"><h2>Khởi hành vòng mới?</h2><p>Vòng mới đổi số liệu của cả 15 câu và đưa bộ đếm sao về 0. Lịch sử học tập vẫn được giữ lại.</p><button class="primary" onclick="resetGame()">Bắt đầu vòng mới</button><button class="minor" onclick="journal()">Giữ kết quả hiện tại</button></section></div>')}
 function resetGame(){st={round:st.round+1,done:[],clean:[],help:[]};save();camp()}
-camp()
+
+const lastStudent=roster.find(p=>p.id===read('snActive2',null))
+if(lastStudent)loadStudent(lastStudent);else nameScreen()
 </script></body></html>
