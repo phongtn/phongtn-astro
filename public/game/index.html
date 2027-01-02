@@ -353,6 +353,7 @@ function record(action,v=null){
 function statusText(){
  const count=records.filter(x=>x.state==='pending').length
  const local=persistent?'':'Không lưu được trên máy. Hãy tải lịch sử trước khi đóng trang. '
+ if(records.some(e=>e.state==='auth'||e.state==='conflict'))return local+'Có lượt bị từ chối hoặc xung đột. Đã dừng gửi các lượt đó và giữ trên máy.'
  if(!token)return local+(onlineGame?'Chỉ lưu trên máy này.':'Bản ngoại tuyến chỉ lưu trên máy này.')
  return local+(busy?'Đang đồng bộ…':problem||(count?'Còn '+count+' lượt chờ gửi.':student.family?'Đã kết nối báo cáo gia đình. Không còn lượt chờ gửi.':'Hồ sơ riêng trên trình duyệt này. Không còn lượt chờ gửi.'))
 }
@@ -373,7 +374,13 @@ async function sync(){
  try{
   await post(token,batch)
   batch.forEach(e=>e.state='sent');commitDiary()
- }catch(e){if(e.message==='auth'&&batch[0]?.set_id){token='';loadFlow()}problem=e.message==='conflict'?'Lượt chơi bị xung đột, vẫn giữ trên máy.':e.message==='auth'?'Chưa xác nhận được hồ sơ. Bài vẫn lưu trên máy.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
+  }catch(e){
+  if(['auth','conflict'].includes(e.message)&&batch[0]?.set_id){
+    batch.forEach(x=>x.state=e.message)
+    commitDiary()
+    if(e.message==='auth'){token='';loadFlow()}
+  }
+  problem=e.message==='conflict'?'Lượt chơi bị xung đột, vẫn giữ trên máy.':e.message==='auth'?'Chưa xác nhận được hồ sơ. Bài vẫn lưu trên máy.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
  finally{busy=false;refresh()}
  if(!problem&&records.some(e=>e.state==='pending'))sync()
 }
@@ -539,7 +546,7 @@ function next(){if(++index<queue.length)play();else if(review)recap();else journ
 function journal(end=false){
  let full=st.done.length===15,weak=st.help.filter(i=>st.done.includes(i))
  let remaining=[0,1,2].find(z=>list(z).some(i=>!st.done.includes(i)))
- show('<div class="play">'+head()+'<section class="sheet report"><div class="big">'+icon(full?'star':'book')+'</div><h2>'+(end?(full?'Chinh phục đủ 15 sao!':review?'Đã ôn xong!':'Hoàn thành chặng '+(q.z+1)+'!'):'Sổ tay của Sóc')+'</h2><p>Đã thu thập <b>'+st.done.length+'/15 sao</b> · Tự giải ngay lần đầu <b>'+st.clean.length+'/15</b></p>'+zones.map((n,z)=>'<div class="stat">'+badge(z)+'<div><b>'+n+'</b>'+stars(z)+'<p>Tự giải lần đầu '+list(z).filter(i=>st.clean.includes(i)).length+'/5</p></div><button class="tool" onclick="go('+z+')">'+(list(z).every(i=>st.done.includes(i))?'Chơi lại':'Vào chơi')+'</button></div>').join('')+'<div class="row">'+'<button class="primary" onclick="reviewMenu()">Ôn tập với số mới</button>'+(full?'<button class="primary" onclick="newRound()">Vòng mới, số mới</button>':end?'<button class="primary" onclick="go('+remaining+')">Vào chặng '+(remaining+1)+'</button>':'')+'</div><p class="muted">'+(weak.length?'Trong lượt ôn, tự nhập đúng ngay lần đầu mà không dùng gợi ý hay công cụ để đưa câu ra khỏi danh sách. ':'')+'</p><button class="tool" onclick="diary()">Lịch sử học tập</button><p class="muted" data-sync>'+statusText()+'</p><button class="minor" onclick="camp()">Về bản đồ</button></section></div>')
+ show('<div class="play">'+head()+'<section class="sheet report"><div class="big">'+icon(full?'star':'book')+'</div><h2>'+(end?(full?'Chinh phục đủ 15 sao!':review?'Đã ôn xong!':'Hoàn thành chặng '+(q.z+1)+'!'):'Sổ tay của Sóc')+'</h2><p>Đã thu thập <b>'+st.done.length+'/15 sao</b> · Tự giải ngay lần đầu <b>'+st.clean.length+'/15</b></p>'+zones.map((n,z)=>'<div class="stat">'+badge(z)+'<div><b>'+n+'</b>'+stars(z)+'<p>Tự giải lần đầu '+list(z).filter(i=>st.clean.includes(i)).length+'/5</p></div><button class="tool" onclick="go('+z+')">'+(list(z).every(i=>st.done.includes(i))?'Chơi lại':'Vào chơi')+'</button></div>').join('')+'<div class="row">'+'<button class="primary" onclick="reviewMenu()">'+(flowPack?'Ôn lại bộ hiện tại':'Ôn tập với số mới')+'</button>'+(full?'<button class="primary" onclick="newRound()">Bắt đầu vòng mới</button>':end?'<button class="primary" onclick="go('+remaining+')">Vào chặng '+(remaining+1)+'</button>':'')+'</div><p class="muted">'+(weak.length?'Trong lượt ôn, tự nhập đúng ngay lần đầu mà không dùng gợi ý hay công cụ để đưa câu ra khỏi danh sách. ':'')+'</p><button class="tool" onclick="diary()">Lịch sử học tập</button><p class="muted" data-sync>'+statusText()+'</p><button class="minor" onclick="camp()">Về bản đồ</button></section></div>')
  if(end)confetti(full?60:26)
 }
 function buckets(){
