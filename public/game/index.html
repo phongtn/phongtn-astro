@@ -313,7 +313,7 @@ function loadStudent(p){
  if(!old&&(st.done.length||st.help.length)){legacy={done:st.done.length,clean:st.clean.length,round:st.round+1};commitDiary()}
  token=onlineGame?(p.family?familyKey:p.id):''
  problem='';review=false
- camp();sync()
+ return loadFlow()
 }
 function save(){st.sound=sound;write(progressKey,st)}
 function commitDiary(){write(recordKey,{records,legacy})}
@@ -347,7 +347,7 @@ function enrol(e){
  loadStudent(p)
 }
 function record(action,v=null){
- records.push({id:newId(),session,variant:q.variant,t:Date.now(),round:st.round,n:q.id,seq:++order,mode:kind,kind:action,v,state:token?'pending':'local'})
+ records.push({...(q.set_id?{set_id:q.set_id,question_id:q.question_id}:{}),id:newId(),session,variant:q.variant,t:Date.now(),round:st.round,n:q.id,seq:++order,mode:kind,kind:action,v,state:token?'pending':'local'})
  commitDiary();sync()
 }
 function statusText(){
@@ -361,18 +361,19 @@ async function post(key,batch){
  const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),12000)
  try{
   const res=await fetch('https://soc-nau-math-sync.freeasbird.workers.dev/'+(student.family?'events':'student'),{method:'POST',headers:{authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({nickname:student.name,events:batch}),signal:ctrl.signal,keepalive:true,referrerPolicy:'no-referrer',credentials:'omit'})
-  if(res.status!==204)throw new Error(res.status===401?'auth':'sync')
+  if(res.status!==204)throw new Error([401,403].includes(res.status)?'auth':res.status===409?'conflict':'sync')
  }finally{clearTimeout(timer)}
 }
 async function sync(){
  if(!token||busy)return
- const batch=records.filter(e=>e.state==='pending').slice(0,25)
+ const pending=records.filter(e=>e.state==='pending')
+ const batch=pending.filter(e=>!!e.set_id===!!pending[0].set_id).slice(0,25)
  if(!batch.length){refresh();return}
  busy=true;problem='';refresh()
  try{
   await post(token,batch)
   batch.forEach(e=>e.state='sent');commitDiary()
- }catch(e){problem=e.message==='auth'?'Chưa xác nhận được hồ sơ. Bài vẫn lưu trên máy.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
+ }catch(e){if(e.message==='auth'&&batch[0]?.set_id){token='';loadFlow()}problem=e.message==='conflict'?'Lượt chơi bị xung đột, vẫn giữ trên máy.':e.message==='auth'?'Chưa xác nhận được hồ sơ. Bài vẫn lưu trên máy.':'Chưa gửi được. Game sẽ tự thử lại khi có mạng.'}
  finally{busy=false;refresh()}
  if(!problem&&records.some(e=>e.state==='pending'))sync()
 }
@@ -381,7 +382,7 @@ function sendOlder(){
  records.filter(x=>x.state==='local').forEach(x=>x.state='pending');commitDiary();sync();diary()
 }
 function downloadLog(){
- const rows=records.map(e=>{let a=task(e.n,e.round,e.variant);return {id:e.id,phien:e.session,thoigian:new Date(e.t).toISOString(),vong:e.round+1,cau:e.n+1,kyNang:zones[a.z],de:a.story.replace(/<[^>]+>/g,''),loai:e.mode,thaoTac:e.kind,traLoi:e.v,dapAn:a.ans,donVi:a.unit,dung:e.kind==='answer'?e.v===a.ans:null,dongBo:e.state}})
+ const rows=records.filter(currentEvent).map(e=>{let a=task(e.n,e.round,e.variant);return {set_id:e.set_id,question_id:e.question_id,id:e.id,phien:e.session,thoigian:new Date(e.t).toISOString(),vong:e.round+1,cau:e.n+1,kyNang:zones[a.z],de:a.story.replace(/<[^>]+>/g,''),loai:e.mode,thaoTac:e.kind,traLoi:e.v,dapAn:a.ans,donVi:a.unit,dung:e.kind==='answer'?e.v===a.ans:null,dongBo:e.state}})
  const l=document.createElement('a')
  l.download='Soc-Nau-ket-qua-'+new Date().toISOString().slice(0,10)+'.json'
  l.href=URL.createObjectURL(new Blob([JSON.stringify({hocSinh:student.name,tienDoCu:legacy,luotLam:rows},null,2)],{type:'application/json'}));l.click();setTimeout(()=>URL.revokeObjectURL(l.href),5000)
@@ -390,7 +391,7 @@ function diary(){
  let local=records.filter(e=>e.state==='local').length
  let setup=token?'<div class="row"><button class="tool" onclick="sync()">Gửi lại lượt chờ</button></div>'+(local?'<button class="minor" onclick="sendOlder()">Gửi thêm '+local+' lượt chỉ có trên máy</button>':''):''
  let groups=new Map()
- for(let e of records){if(!groups.has(e.session))groups.set(e.session,[]);groups.get(e.session).push(e)}
+ for(let e of records.filter(currentEvent)){if(!groups.has(e.session))groups.set(e.session,[]);groups.get(e.session).push(e)}
  let all=Array.from(groups.values()).reverse()
  let stats=zones.map((name,z)=>{
   let played=all.filter(a=>a[0].mode==='first'&&Math.floor(a[0].n/5)===z&&a.some(e=>e.kind==='answer'))
@@ -429,9 +430,10 @@ function camp(){
 }
 let assisted=false;let queue=[],index=0,q,cut=0,attempts=0,tip=0,won=false,review=false,toolstep=0
 function go(z){let a=list(z).filter(i=>!st.done.includes(i));start(a.length?a:list(z))}
-function start(a,rev=false){queue=a;review=rev;index=0;outcomes=[];drill=rev?a.map(freshVariant):[];beep();play()}
+function start(a,rev=false){queue=a;review=rev;index=0;outcomes=[];drill=rev&&!flowPack?a.map(freshVariant):[];beep();play()}
 const zeros=n=>String(n).match(/0*$/)[0].length
 function task(id,r=st.round,variant=0){
+ if(flowPack)return FlowGame.task(flowPack,id)
  const [title,pic,story,v,a,b,v2,v3]=data[id],z=Math.floor(id/5),x=variant?practiceValue(id,variant).x:[v,v2,v3][r%3],unit=z===0?b:z===1?b:'cm'
  let ans,hints,solution,ex,quantity,other,scale,info
  if(z===0){
@@ -459,6 +461,7 @@ function task(id,r=st.round,variant=0){
  return {id,variant,z,title,pic,x,a,b,unit,ans,hints,solution,info,scale,quantity,options,story:story.replace('@','<b>'+quantity+'</b>').replace('#','<b>'+other+'</b>')}
 }
 function diagram(){
+ if(q.set_id)return '<div class="art" style="display:grid;place-items:center;background:linear-gradient(#aceaff,#eaffba);border-radius:24px"><span style="font-size:3rem" aria-hidden="true">🌳 🐿️ 🌰</span><strong class="calc">'+q.prompt.split(' bằng')[0]+' = ?</strong></div>'
  let z=q.z,pic=q.pic
  let dots=Array.from({length:9},(_,i)=>'<rect x="'+(35+i*38)+'" y="110" width="32" height="26" rx="7" fill="#e0984e" stroke="#995029" stroke-width="2"/><path d="M'+(38+i*38)+' 115h25m-25 15h25" stroke="#f7c779" stroke-width="3"/>').join('')
  let tree=(x,y)=>'<g transform="translate('+x+' '+y+')"><rect x="-4" y="0" width="8" height="25" fill="#986440"/><path d="M0 -35L-16 -9H-10L-22 10H22L10 -9H16Z" fill="#259777"/><path d="M0 -35L-16 -9H-10L-22 10H0Z" fill="#61b962"/></g>'
@@ -469,6 +472,11 @@ function diagram(){
 }
 function renderTool(){
  const box=$('.work')
+ if(q.set_id){
+  box.textContent=won?q.solution:toolstep?q.hints[toolstep-1]:''
+  if(!won){const button=document.createElement('button');button.className='tool';button.textContent='Xem cách tính';button.onclick=useTool;box.append(button)}
+  return
+ }
  if(q.z===1){
   let k=Math.min(zeros(q.x),zeros(q.a)),num=n=>(cut?'<span>'+String(n).slice(0,-cut)+'<del>'+'0'.repeat(cut)+'</del></span>':f(n))
   box.innerHTML='<div class="calc heavy">'+num(q.x)+' : '+num(q.a)+'</div>'+(cut?'<p>Cùng chia cho '+f(10**cut)+' được <b>'+f(q.x/10**cut)+' : '+f(q.a/10**cut)+'</b></p>':'')+(won?'':'<button class="tool" onclick="useTool()">'+icon('scissors')+(cut<k?'Gạch một cặp số 0':'Thử gạch lại')+'</button>')
@@ -477,7 +485,7 @@ function renderTool(){
  }
 }
 function helped(){assisted=true;if(review)return;if(!st.help.includes(q.id)&&!st.done.includes(q.id)){st.help.push(q.id);save()}}
-function useTool(){if(won)return;record("tool");helped();beep();if(q.z===1)cut=(cut+1)%(1+Math.min(zeros(q.x),zeros(q.a)));else toolstep=(toolstep+1)%3;renderTool()}
+function useTool(){if(won)return;record("tool");helped();beep();if(!q.set_id&&q.z===1)cut=(cut+1)%(1+Math.min(zeros(q.x),zeros(q.a)));else toolstep=(toolstep+1)%3;renderTool()}
 function shuffle(a){let b=a.slice();for(let i=b.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[b[i],b[j]]=[b[j],b[i]]}return b}
 function play(){
  assisted=false;q=task(queue[index],st.round,review?drill[index]:0);cut=attempts=tip=toolstep=0;won=false
@@ -503,7 +511,8 @@ function check(val,btn){
   helped();attempts++;beep(false)
   if(btn){btn.classList.add('no');btn.disabled=true;btn.innerHTML+=' ×'}else $('input').select()
   let msg=q.hints[Math.min(1,attempts-1)]
-  if(q.z===2&&Math.abs(val-q.x/q.b)<1e-9)msg='Phép chia của bạn cho ra '+nums(val,q.a)+'. Đúng độ dài rồi! Hãy đổi kết quả ấy sang cm.'
+  if(q.set_id)msg=q.hints[Math.min(1,attempts-1)]
+  else if(q.z===2&&Math.abs(val-q.x/q.b)<1e-9)msg='Phép chia của bạn cho ra '+nums(val,q.a)+'. Đúng độ dài rồi! Hãy đổi kết quả ấy sang cm.'
   else if(q.z===2&&val>1000)msg='Đoạn vẽ có dài đến vậy không? Đổi số đo thật ra cm, sau đó chia cho '+f(q.b)+'.'
   else if(q.z===1&&val>=q.x)msg='Khi chia cho '+f(q.a)+', kết quả phải bé hơn '+f(q.x)+'. Hãy gạch cùng số chữ số 0 ở cuối cả hai số.'
   else if(q.z===1&&attempts===1)msg='Thử nhân ngược lại. '+f(val)+' × '+f(q.a)+' = '+f(val*q.a)+'. Mình cần được '+f(q.x)+'.'
@@ -517,7 +526,7 @@ function check(val,btn){
  if(review)outcomes.push({id:q.id,clean:!assisted&&!attempts,misses:attempts})
  if(review&&!attempts&&!assisted)st.help=st.help.filter(i=>i!==q.id)
  save()
- if(q.z===1)cut=Math.min(zeros(q.x),zeros(q.a))
+ if(!q.set_id&&q.z===1)cut=Math.min(zeros(q.x),zeros(q.a))
  $('.left').innerHTML=diagram()+'<div class="work"></div>';renderTool()
  $('#choose').innerHTML=''
  let last=index+1===queue.length
@@ -535,7 +544,7 @@ function journal(end=false){
 }
 function buckets(){
  const states=new Map(),seen=new Set()
- for(let e of records){
+ for(let e of records.filter(currentEvent)){
   const first=!seen.has(e.session);seen.add(e.session)
   if(e.kind!=='answer'){if(states.get(e.n)!=='wrong')states.set(e.n,'help');continue}
   if(e.v!==task(e.n,e.round,e.variant).ans)states.set(e.n,'wrong')
@@ -548,12 +557,12 @@ function reviewMenu(){
  const choice=(l,label,txt,t)=>l.length?'<button class="pick" onclick="beginReview('+t+')"><span class="badge" style="--c:'+colors[t+1]+'">'+l.length+'</span><div><b>'+label+'</b><p>'+txt+'</p></div></button>':''
  show(`<div class="play">${head()}<main class="sheet report drills">
  <h2>Ôn tập cùng Sóc</h2>
- <p>Nhập đáp án cho bài có số liệu mới. Tự giải đúng ngay lần đầu để đưa câu ra khỏi danh sách cần ôn.</p>
- ${choice(wrong,'Câu từng làm sai',wrong.map(i=>data[i][0]).join(' · '),0)}
+ <p>${flowPack?'Luyện lại bộ đề của vòng này.':'Nhập đáp án cho bài có số liệu mới.'} Tự giải đúng ngay lần đầu để đưa câu ra khỏi danh sách cần ôn.</p>
+ ${choice(wrong,'Câu từng làm sai',wrong.map(i=>(flowPack?'Câu '+(i+1):data[i][0])).join(' · '),0)}
  ${choice(help,'Câu đã dùng trợ giúp','Thử lại trước khi xem gợi ý nhé!',1)}
  ${!wrong.length&&!help.length?'<div class="note ok">Không có câu nào cần sửa. Chọn một kỹ năng để luyện thêm nhé!</div>':''}
  <h3>Luyện theo kỹ năng</h3>
- ${zones.map((z,i)=>'<button class="pick" onclick="beginReview('+(i+2)+')">'+badge(i)+'<div><b>'+z+'</b><p>5 câu mới</p></div></button>').join('')}
+ ${zones.map((z,i)=>'<button class="pick" onclick="beginReview('+(i+2)+')">'+badge(i)+'<div><b>'+z+'</b><p>'+(flowPack?'5 câu trong bộ':'5 câu mới')+'</p></div></button>').join('')}
  <button class="minor" onclick="camp()">Về bản đồ</button></main></div>`)
 }
 function beginReview(which){
@@ -573,14 +582,201 @@ function recap(){
  const weak=outcomes.filter(o=>!o.clean)
  show(`<div class="play">${head()}<section class="sheet report drills"><h2>Hoàn thành lượt ôn!</h2>
  <p>Tự giải đúng ngay lần đầu <b>${outcomes.length-weak.length}/${outcomes.length}</b> câu</p>
- <div class="recap">${outcomes.map(o=>'<div class="line"><span>'+data[o.id][0]+'</span><b style="color:'+(o.clean?'#12724d':'#995017')+'">'+(o.clean?'Tự giải đúng':o.misses?'Đã sửa đúng':'Có trợ giúp')+'</b></div>').join('')}</div>
- ${weak.length?'<button class="primary" onclick="start(outcomes.filter(o=>!o.clean).map(o=>o.id),true)">Luyện lại '+weak.length+' câu với số mới</button>':'<p class="note ok">Bạn tự giải đúng tất cả các câu trong lượt này!</p>'}
+ <div class="recap">${outcomes.map(o=>'<div class="line"><span>'+(flowPack?'Câu '+(o.id+1):data[o.id][0])+'</span><b style="color:'+(o.clean?'#12724d':'#995017')+'">'+(o.clean?'Tự giải đúng':o.misses?'Đã sửa đúng':'Có trợ giúp')+'</b></div>').join('')}</div>
+ ${weak.length?'<button class="primary" onclick="start(outcomes.filter(o=>!o.clean).map(o=>o.id),true)">Luyện lại '+weak.length+' câu</button>':'<p class="note ok">Bạn tự giải đúng tất cả các câu trong lượt này!</p>'}
  <button class="tool" onclick="reviewMenu()">Chọn bài ôn khác</button><button class="minor" onclick="camp()">Về bản đồ</button></section></div>`)
  confetti(30)
 }
 
-function newRound(){show('<div class="play">'+head()+'<section class="sheet report"><h2>Khởi hành vòng mới?</h2><p>Vòng mới đổi số liệu của cả 15 câu và đưa bộ đếm sao về 0. Lịch sử học tập vẫn được giữ lại.</p><button class="primary" onclick="resetGame()">Bắt đầu vòng mới</button><button class="minor" onclick="journal()">Giữ kết quả hiện tại</button></section></div>')}
-function resetGame(){st={round:st.round+1,done:[],clean:[],help:[]};save();camp()}
+function newRound(){show('<div class="play">'+head()+'<section class="sheet report"><h2>Khởi hành vòng mới?</h2><p>Vòng mới tải bộ đề hiện có và đưa bộ đếm sao về 0. Lịch sử học tập vẫn được giữ lại.</p><button class="primary" onclick="resetGame()">Bắt đầu vòng mới</button><button class="minor" onclick="journal()">Giữ kết quả hiện tại</button></section></div>')}
+function resetGame(){st={round:st.round+1,done:[],clean:[],help:[]};save();return loadFlow()}
+
+/* math-flow v1 */
+var FlowGame = (() => {
+  var __defProp = Object.defineProperty;
+  var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
+  var __getOwnPropNames = Object.getOwnPropertyNames;
+  var __hasOwnProp = Object.prototype.hasOwnProperty;
+  var __export = (target, all) => {
+    for (var name in all)
+      __defProp(target, name, { get: all[name], enumerable: true });
+  };
+  var __copyProps = (to, from, except, desc) => {
+    if (from && typeof from === "object" || typeof from === "function") {
+      for (let key of __getOwnPropNames(from))
+        if (!__hasOwnProp.call(to, key) && key !== except)
+          __defProp(to, key, { get: () => from[key], enumerable: !(desc = __getOwnPropDesc(from, key)) || desc.enumerable });
+    }
+    return to;
+  };
+  var __toCommonJS = (mod) => __copyProps(__defProp({}, "__esModule", { value: true }), mod);
+
+  // game/client.mjs
+  var client_exports = {};
+  __export(client_exports, {
+    load: () => load,
+    task: () => task
+  });
+
+  // src/math.mjs
+  function number(text) {
+    if (typeof text !== "string" || !/^-?\d{1,10}([.,]\d{1,8})?$/.test(text.trim())) return null;
+    const [whole, decimal = ""] = text.trim().replace(",", ".").split(".");
+    return [BigInt(whole + decimal), 10n ** BigInt(decimal.length)];
+  }
+  function solve(expression) {
+    const match = /^\s*(\d+(?:[.,]\d+)?)\s*([+:×÷*/x−-])\s*(\d+(?:[.,]\d+)?)\s*=?\s*$/.exec(expression);
+    if (!match) return null;
+    const [, left, op, right] = match;
+    const a = number(left), b = number(right);
+    if (!a || !b) return null;
+    const [x, u] = a, [y, v] = b;
+    let n, d, skill;
+    if ("\xD7*x".includes(op)) {
+      n = x * y;
+      d = u * v;
+      skill = "NUM.DEC.08";
+    } else if ("\xF7:/".includes(op)) {
+      n = x * v;
+      d = u * y;
+      skill = "NUM.DEC.09";
+    } else {
+      n = x * v + (op === "+" ? y : -y) * u;
+      d = u * v;
+      skill = op === "+" ? "NUM.DEC.06" : "NUM.DEC.07";
+    }
+    if (!d) return null;
+    let precision = 0;
+    while (n % d && precision < 8) {
+      n *= 10n;
+      precision++;
+    }
+    if (n % d) return null;
+    const magnitude = n < 0n ? -n : n;
+    let value = (magnitude / d).toString().padStart(precision + 1, "0");
+    if (precision) value = value.slice(0, -precision) + "," + value.slice(-precision);
+    const expected = (n < 0n ? "-" : "") + value;
+    if (!number(expected)) return null;
+    if (u === 1n && v === 1n && !precision) skill = null;
+    return { expected, skill };
+  }
+  var safeText = (v, max = 160) => typeof v === "string" && v.length > 0 && v.length <= max && !/[<>\u0000-\u001f]|https?:|javascript:|@/i.test(v);
+  function requireThat(test, reason) {
+    if (!test) throw new Error(reason);
+  }
+
+  // src/sets.mjs
+  var specs = {
+    "NUM.DEC.06": ["decimal_add", "+"],
+    "NUM.DEC.07": ["decimal_subtract", "\u2212"],
+    "NUM.DEC.08": ["decimal_multiply", "\xD7"],
+    "NUM.DEC.09": ["decimal_divide", "\xF7"]
+  };
+  var supported = (skill) => Object.hasOwn(specs, skill);
+  function validateSet(pack, target) {
+    requireThat(pack && Object.keys(pack).every((k) => ["schema_version", "questions"].includes(k)) && pack?.schema_version === 1 && Array.isArray(pack.questions) && pack.questions.length === 15, "schema");
+    const ids = /* @__PURE__ */ new Set(), prompts = /* @__PURE__ */ new Set();
+    pack.questions.forEach((q, i) => {
+      requireThat(q.position === i + 1 && typeof q.question_id === "string" && /^[a-zA-Z0-9_-]{1,40}$/.test(q.question_id) && !ids.has(q.question_id), "position");
+      ids.add(q.question_id);
+      requireThat(supported(q.skill) && specs[q.skill][0] === q.template && q.unit === "", "template");
+      const match = /^(\d+(?:,\d+)?) ([×÷+−]) (\d+(?:,\d+)?) bằng bao nhiêu\?$/.exec(q.prompt);
+      requireThat(typeof q.prompt === "string" && match && match[2] === specs[q.skill][1] && !prompts.has(q.prompt), "prompt");
+      prompts.add(q.prompt);
+      const solved = solve(match.slice(1).join(" "));
+      requireThat(solved?.skill === q.skill && q.answer >= 0 && q.answer === Number(solved.expected.replace(",", ".")), "answer");
+      requireThat(Array.isArray(q.hints) && q.hints.length === 2 && q.hints.every((h) => safeText(h) && h.trim()), "hints");
+      if (i % 5 < 3) {
+        requireThat(Array.isArray(q.options) && q.options.length === 4 && new Set(q.options).size === 4 && q.options.includes(q.answer) && q.options.every((n) => Number.isFinite(n) && n >= 0), "options");
+      } else requireThat(q.options === void 0, "manual");
+      requireThat(Object.keys(q).every((k) => ["position", "question_id", "skill", "template", "prompt", "answer", "unit", "hints", "options"].includes(k)), "unknown field");
+    });
+    requireThat(!target || pack.questions.some((q) => q.skill === target), "target");
+    return pack;
+  }
+
+  // game/client.mjs
+  var idPattern = /^[a-f0-9]{32}$/;
+  async function load(token, pin) {
+    if (!idPattern.test(token) || pin && !idPattern.test(pin)) return null;
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 4500);
+    try {
+      const url = "https://soc-nau-math-sync.freeasbird.workers.dev/practice/current?schema_version=1" + (pin ? "&set_id=" + pin : "");
+      const response = await fetch(url, { headers: { Authorization: "Bearer " + token }, signal: abort.signal, cache: "no-store", credentials: "omit", referrerPolicy: "no-referrer", redirect: "error" });
+      if (response.status !== 200) return null;
+      const { set_id, ...body } = await response.json();
+      if (!idPattern.test(set_id) || pin && pin !== set_id) return null;
+      return { set_id, ...validateSet(body) };
+    } catch {
+      return null;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+  function task(pack, id) {
+    const q = pack.questions[id];
+    const title = { "NUM.DEC.06": "C\u1ED9ng", "NUM.DEC.07": "Tr\u1EEB", "NUM.DEC.08": "Nh\xE2n", "NUM.DEC.09": "Chia" }[q.skill] + " s\u1ED1 th\u1EADp ph\xE2n";
+    return {
+      ...q,
+      id,
+      variant: 0,
+      z: Math.floor(id / 5),
+      title,
+      story: q.prompt,
+      ans: q.answer,
+      set_id: pack.set_id,
+      solution: q.prompt.split(" b\u1EB1ng")[0] + " = " + String(q.answer).replace(".", ",") + "."
+    };
+  }
+  return __toCommonJS(client_exports);
+})();
+
+// Runs in the same script as the existing Sóc Nâu v3 functions.
+let flowPack=null,flowEpoch=0
+const baseZones=zones.slice()
+function currentEvent(e){
+  return e.set_id?e.set_id===flowPack?.set_id:!flowPack
+}
+async function loadFlow(){
+  const epoch=++flowEpoch
+  flowPack=null
+  zones.splice(0,3,...baseZones)
+  q=null
+  const pinned=st.set_id
+  const legacyRound=!pinned&&(st.done.length||st.help.length||records.some(e=>!e.set_id&&e.round===st.round))
+  if(token&&!student.family&&!legacyRound){
+    show('<main class="sheet report" role="status">Sóc đang chuẩn bị bài…</main>')
+    const pack=await FlowGame.load(token,pinned)
+    if(epoch!==flowEpoch)return
+    if(pack){
+      flowPack=pack
+      st.set_id=pack.set_id
+      save()
+      zones.splice(0,3,...[0,5,10].map((id,i)=>'Chặng '+(i+1)+' · '+FlowGame.task(pack,id).title))
+    }
+  }
+  if(!flowPack&&pinned){
+      // Never attach fallback answers or progress to an inaccessible pack.
+      progressKey+='_default_'+st.round
+      st=read(progressKey,{round:st.round,done:[],clean:[],help:[]})
+  }
+  camp()
+  if(location.search==='?flow=pair'&&token&&!student.family){
+    const id=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))
+    if(epoch!==flowEpoch||!document.querySelector('#camp'))return
+    const code=Array.from(new Uint8Array(id),n=>n.toString(16).padStart(2,'0')).join('')
+    const button=document.createElement('button')
+    button.className='minor'
+    button.textContent='Sao chép mã liên kết hồ sơ thử'
+    button.onclick=async()=>{
+      try{await navigator.clipboard.writeText(code);button.textContent='Đã chép mã liên kết'}
+      catch{button.textContent=code;button.style.overflowWrap='anywhere'}
+    }
+    document.querySelector('#camp').append(button)
+  }
+  sync()
+}
 
 const lastStudent=roster.find(p=>p.id===read('snActive2',null))
 if(lastStudent)loadStudent(lastStudent);else nameScreen()
